@@ -720,6 +720,24 @@ extension Delegate {
         DispatchQueue.main.asyncAfter(deadline:.now()+1.0) {run(0)}
         return true
     }
+    if let i = CommandLine.arguments.firstIndex(of:"--changelog-render"),CommandLine.arguments.indices.contains(i+1) {
+        // Renders Settings → About's What's New box to a PNG, for a look at the layout.
+        isRunningUITest = true
+        let view = ChangelogView(showsAll:CommandLine.arguments.contains("--all"))
+            .padding(19).frame(width:520,alignment:.leading)
+            .background(Color(white:0.16),in:RoundedRectangle(cornerRadius:21))
+            .environment(\.colorScheme,.dark).padding(20).background(Color(white:0.1))
+        let png: Data? = MainActor.assumeIsolated {
+            let renderer = ImageRenderer(content:view)
+            renderer.scale = 2
+            guard let tiff = renderer.nsImage?.tiffRepresentation else {return nil}
+            return NSBitmapImageRep(data:tiff)?.representation(using:.png,properties:[:])
+        }
+        guard let png else {exit(92)}
+        do {try png.write(to:URL(fileURLWithPath:CommandLine.arguments[i+1]))} catch {exit(93)}
+        print("Changelog rendered: \(Changelog.entries.count) versions, latest \(Changelog.entries[0].version)")
+        exit(0)
+    }
     if CommandLine.arguments.contains("--settings-preview") {
         isRunningUITest = true
         status.isVisible = false

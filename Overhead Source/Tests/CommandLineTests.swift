@@ -559,6 +559,10 @@ private func selfTest() -> Never {
     precondition(PlayerShortcut.shuffle.isAvailable(for:sessionSpotify) && PlayerShortcut.repeatTrack.isAvailable(for:sessionSpotify))
     precondition(PlayerShortcut.heart.isAvailable(for:Track(title:"Song",source:"Music",app:"com.apple.Music")))
     precondition(!PlayerShortcut.heart.isAvailable(for:Track(title:"Video",source:"Chrome",app:"com.google.Chrome")))
+    // The changelog in Settings → About starts with this version (add an entry with every release).
+    let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    precondition(Changelog.entries.first?.version == version,"Changelog.swift has no entry for \(version)")
+    precondition(Set(Changelog.entries.map(\.version)).count == Changelog.entries.count)
     // Only music fills the lock screen.
     precondition(Track(title:"Song",album:"Album",source:"Spotify").isMusic)
     precondition(Track(title:"Radio",source:"Music",app:"com.apple.Music").isMusic)
@@ -621,7 +625,7 @@ private func nowPlayingProbe() -> Never {
 /// Launch tests that start the full app (with test hooks) instead of exiting early.
 var isLaunchTest: Bool {
     ["--ui-test","--settings-preview","--lock-screen-test","--live-lock-test","--lock-input-test",
-     "--lyrics-flow-test","--open-app-test","--notch-pages-test","--player-switch-test","--crossfade-test"].contains {CommandLine.arguments.contains($0)}
+     "--lyrics-flow-test","--open-app-test","--notch-pages-test","--player-switch-test","--crossfade-test","--changelog-render"].contains {CommandLine.arguments.contains($0)}
 }
 #endif
 

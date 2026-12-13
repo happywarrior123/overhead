@@ -203,7 +203,7 @@ struct SettingsView: View {
         case .calendar: keywords = "Events Upcoming Google iCloud Meetings Join Internet Accounts"
         case .accessories: keywords = "AirPods Bluetooth"
         case .media: keywords = "Default Player Spotify Apple Music Other Source Automatic Browser Equalizer"
-        case .about: keywords = "Version Updates Release Feed"
+        case .about: keywords = "Version Updates Release Feed Changelog What's New"
         default: keywords = ""
         }
         return search.isEmpty || (page.rawValue+" "+keywords).localizedCaseInsensitiveContains(search)
@@ -855,6 +855,8 @@ struct SettingsView: View {
                 LabeledContent("Overhead",value:"Version "+version)
                 Text("Personal build for this Mac.").font(.caption).foregroundStyle(.secondary)
             }
+            heading("What's New")
+            group {ChangelogView()}
             heading("Updates")
             group {UpdatePreferences(updates:updates)}
         }
