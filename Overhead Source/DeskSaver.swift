@@ -130,6 +130,22 @@ extension Desk {
 /// When that copy exists and differs from the one inside Overhead, it's replaced (never installed fresh,
 /// so picking the screen saver stays your choice).
 enum ScreenSaverInstall {
+    static var isInstalled: Bool {FileManager.default.fileExists(atPath:installed.path)}
+    static var buttonTitle: String {isInstalled ? "Choose Screen Saver…" : "Install Screen Saver…"}
+
+    /// Settings and Setup: copies the screen saver into ~/Library/Screen Savers if it isn't there yet,
+    /// then opens System Settings to pick it.
+    static func installAndChoose() {
+        let files = FileManager.default
+        if !isInstalled,let bundled = Bundle.main.url(forResource:"Overhead",withExtension:"saver") {
+            try? files.createDirectory(at:installed.deletingLastPathComponent(),withIntermediateDirectories:true)
+            try? files.copyItem(at:bundled,to:installed)
+        }
+        if let url = URL(string:"x-apple.systempreferences:com.apple.ScreenSaver-Settings.extension") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     static var installed: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Screen Savers/Overhead.saver")
     }

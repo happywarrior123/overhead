@@ -17,6 +17,7 @@ static NSString * const TrackNotification = @"local.finch.saver.track";
 @property NSInteger clockMinute;
 @property(copy) NSString *clockText;
 @property(copy) NSString *dateText;
+@property(copy) NSString *menuClockText;
 @end
 
 static double Number(id value, double fallback) {
@@ -69,8 +70,9 @@ static NSImage *DecodeArtwork(NSData *data, BOOL blurred) {
         static dispatch_once_t once;
         dispatch_once(&once,^{context = [CIContext contextWithOptions:nil];});
         CIImage *input = [CIImage imageWithCGImage:image];
-        CIImage *soft = [[input imageByClampingToExtent] imageByApplyingFilter:@"CIGaussianBlur"
-                                                          withInputParameters:@{kCIInputRadiusKey:@16}];
+        CIImage *soft = [[[input imageByClampingToExtent] imageByApplyingFilter:@"CIGaussianBlur"
+                                                           withInputParameters:@{kCIInputRadiusKey:@30}]
+                         imageByApplyingFilter:@"CIColorControls" withInputParameters:@{kCIInputSaturationKey:@1.3}];
         CGImageRef sample = [context createCGImage:soft fromRect:input.extent];
         if (sample) {
             result = [[NSImage alloc] initWithCGImage:sample size:NSZeroSize];
@@ -147,38 +149,6 @@ static void DrawActiveLine(NSDictionary *row, NSRect rect, CGFloat size, double 
     [line drawInRect:rect];
 }
 
-static void DrawCreditCard(NSDictionary *track, NSDictionary *line, NSRect card, CGFloat scale,
-                           double progress, double lyricPosition) {
-    if (![track[@"title"] length]) return;
-    if (Number(track[@"glassCard"],1) != 0) {
-        BOOL clear = Number(track[@"clearGlass"],0) == 1;
-        NSBezierPath *outline = RoundedPath(card,18*scale);
-        NSGradient *glass = [[NSGradient alloc] initWithStartingColor:[NSColor.whiteColor colorWithAlphaComponent:clear ? .08 : .16]
-                                                       endingColor:[NSColor.blackColor colorWithAlphaComponent:clear ? .19 : .48]];
-        [glass drawInBezierPath:outline angle:-90];
-        [[NSColor.whiteColor colorWithAlphaComponent:clear ? .12 : .22] setStroke];
-        [outline setLineWidth:1];
-        [outline stroke];
-    }
-    CGFloat padding = 20*scale;
-    CGFloat width = NSWidth(card)-2*padding;
-    CGFloat x = NSMinX(card)+padding;
-    CGFloat top = NSMaxY(card)-10*scale;
-    DrawText(track[@"title"],NSMakeRect(x,top-27*scale,width,27*scale),19*scale,NSFontWeightSemibold,.96,NSTextAlignmentLeft);
-    DrawText(track[@"artist"],NSMakeRect(x,top-47*scale,width,20*scale),13*scale,NSFontWeightMedium,.65,NSTextAlignmentLeft);
-    if (line) DrawActiveLine(line,NSMakeRect(x,NSMinY(card)+24*scale,width,24*scale),15*scale,lyricPosition,NSTextAlignmentLeft);
-    if (progress >= 0) {
-        NSRect bar = NSMakeRect(x,NSMinY(card)+13*scale,width,3*scale);
-        [[NSColor.whiteColor colorWithAlphaComponent:.22] setFill];
-        [RoundedPath(bar,2*scale) fill];
-        if (progress > 0) {
-            bar.size.width *= progress;
-            [[NSColor.whiteColor colorWithAlphaComponent:.8] setFill];
-            [RoundedPath(bar,MIN(2*scale,bar.size.width/2)) fill];
-        }
-    }
-}
-
 @implementation OverheadSaver
 - (instancetype)initWithFrame:(NSRect)frame isPreview:(BOOL)preview {
     if ((self = [super initWithFrame:frame isPreview:preview])) {
@@ -239,99 +209,191 @@ static void DrawCreditCard(NSDictionary *track, NSDictionary *line, NSRect card,
                                                     timeStyle:NSDateFormatterShortStyle];
     self.dateText = [NSDateFormatter localizedStringFromDate:now dateStyle:NSDateFormatterFullStyle
                                                    timeStyle:NSDateFormatterNoStyle];
+    // The menu bar's clock: "Sun Dec 13  2:01 AM".
+    static NSDateFormatter *menuDate;
+    static dispatch_once_t once;
+    dispatch_once(&once,^{
+        menuDate = [NSDateFormatter new];
+        menuDate.locale = NSLocale.autoupdatingCurrentLocale;
+        menuDate.localizedDateFormatFromTemplate = @"EEEMMMd";
+    });
+    self.menuClockText = [NSString stringWithFormat:@"%@  %@",[menuDate stringFromDate:now],self.clockText];
+}
+
+static NSString *Timestamp(double seconds) {
+    NSInteger total = (NSInteger)fmax(0,seconds);
+    return [NSString stringWithFormat:@"%ld:%02ld",(long)(total/60),(long)(total%60)];
+}
+
+/// The expanded lock screen's song card: title, artist, and the timeline, on dark glass.
+static void DrawSongCard(NSDictionary *track, NSRect card, CGFloat s, double position, double duration, BOOL clear, BOOL glass) {
+    NSBezierPath *outline = RoundedPath(card,18*s);
+    if (glass) {
+    [NSGraphicsContext saveGraphicsState];
+    NSShadow *shadow = [NSShadow new];
+    shadow.shadowOffset = NSMakeSize(0,-8*s);
+    shadow.shadowBlurRadius = 24*s;
+    shadow.shadowColor = [NSColor.blackColor colorWithAlphaComponent:.3];
+    [shadow set];
+    [[NSColor colorWithWhite:.06 alpha:clear ? .55 : .86] setFill];
+    [outline fill];
+    [NSGraphicsContext restoreGraphicsState];
+    [[NSColor.whiteColor colorWithAlphaComponent:.09] setStroke];
+    outline.lineWidth = 1;
+    [outline stroke];
+    }
+
+    CGFloat inset = 18*s, x = NSMinX(card)+inset, width = NSWidth(card)-2*inset, top = NSMaxY(card)-14*s;
+    DrawText(track[@"title"],NSMakeRect(x,top-20*s,width,20*s),14*s,NSFontWeightBold,1,NSTextAlignmentCenter);
+    DrawText(track[@"artist"],NSMakeRect(x,top-38*s,width,17*s),12*s,NSFontWeightMedium,.7,NSTextAlignmentCenter);
+    if (duration <= 0) return;
+    CGFloat rowY = NSMinY(card)+18*s;
+    NSFont *timeFont = [NSFont monospacedDigitSystemFontOfSize:9.5*s weight:NSFontWeightMedium];
+    NSDictionary *left = TextStyle(timeFont,.75,NSTextAlignmentLeft), *right = TextStyle(timeFont,.75,NSTextAlignmentRight);
+    CGFloat label = 34*s;
+    [Timestamp(position) drawInRect:NSMakeRect(x,rowY-6*s,label,13*s) withAttributes:left];
+    [[@"-" stringByAppendingString:Timestamp(duration-position)] drawInRect:NSMakeRect(x+width-label,rowY-6*s,label,13*s)
+                                                              withAttributes:right];
+    NSRect bar = NSMakeRect(x+label+4*s,rowY-1.5*s,width-2*label-8*s,3*s);
+    [[NSColor.whiteColor colorWithAlphaComponent:.22] setFill];
+    [RoundedPath(bar,1.5*s) fill];
+    double progress = fmin(1,fmax(0,position/duration));
+    if (progress > 0) {
+        bar.size.width *= progress;
+        [[NSColor.whiteColor colorWithAlphaComponent:.85] setFill];
+        [RoundedPath(bar,MIN(1.5*s,NSWidth(bar)/2)) fill];
+    }
+}
+
+/// The lyrics column beside the cover: two lines before the playing one and two after, the
+/// playing line bigger and brightest.
+static void DrawLyricsColumn(NSArray<NSDictionary *> *rows, NSInteger active, NSRect column, CGFloat s, double position) {
+    if (!rows.count) return;
+    CGFloat gap = 18*s, small = 24*s, big = 31*s;
+    CGFloat total = 0;
+    for (NSUInteger i = 0; i < rows.count; i++) total += ((NSInteger)i == active ? big : small)*1.25 + (i ? gap : 0);
+    CGFloat y = NSMidY(column)+total/2;
+    for (NSUInteger i = 0; i < rows.count; i++) {
+        BOOL playing = (NSInteger)i == active;
+        CGFloat size = playing ? big : small, height = size*1.25;
+        if (i) y -= gap;
+        NSRect line = NSMakeRect(NSMinX(column),y-height,NSWidth(column),height);
+        if (playing) {
+            DrawActiveLine(rows[i],line,size,position,NSTextAlignmentLeft);
+        } else {
+            NSInteger distance = active >= 0 ? labs((NSInteger)i-active) : 2;
+            DrawText(rows[i][@"text"],line,size,NSFontWeightBold,distance == 1 ? .45 : .28,NSTextAlignmentLeft);
+        }
+        y -= height;
+    }
 }
 
 - (void)drawRect:(NSRect)rect {
     NSRect bounds = self.bounds;
     if (NSIsEmptyRect(bounds)) return;
-    CGFloat width = NSWidth(bounds), height = NSHeight(bounds), scale = MIN(width/900,height/540);
+    CGFloat width = NSWidth(bounds), height = NSHeight(bounds);
+    // Sized like the lock screen in points on a 1470×956 screen, scaled for other sizes.
+    CGFloat s = MIN(width/1470,height/956);
     double uptime = NSProcessInfo.processInfo.systemUptime;
     double age = uptime-self.receivedAt;
     NSDictionary *data = age < 8 ? self.track : nil;
     self.drewLiveSnapshot = data != nil;
     BOOL clockOnly = ![data[@"title"] length] || [data[@"layout"] isEqual:@"clock"];
     BOOL fullArtwork = !clockOnly && [data[@"layout"] isEqual:@"fullArtwork"];
-    BOOL depth = Number(data[@"depth"],0) == 1;
-    BOOL blur = Number(data[@"blur"],1) != 0;
     BOOL playing = Number(data[@"playing"],0) == 1;
+    // Settings → Listening Display and Screen Saver: Glass Card, Depth Effect, and Background Blur.
+    BOOL glass = Number(data[@"glassCard"],1) != 0;
+    BOOL depth = Number(data[@"depth"],1) != 0;
+    BOOL blur = Number(data[@"blur"],1) != 0;
     BOOL animated = Number(data[@"motion"],0) == 1 && playing;
     double elapsed = playing ? fmin(2.75,fmax(0,age)) : 0;
-    double position = Number(data[@"position"],0)+elapsed;
-    double lyricPosition = Number(data[@"lyricPosition"],Number(data[@"position"],0))+elapsed;
     double duration = Number(data[@"duration"],0);
-    double progress = duration > 0 ? fmin(1,fmax(0,position/duration)) : -1;
+    double position = fmin(duration > 0 ? duration : INFINITY,Number(data[@"position"],0)+elapsed);
+    double lyricPosition = Number(data[@"lyricPosition"],Number(data[@"position"],0))+elapsed;
+    [self updateClock];
 
     NSGradient *gradient = [[NSGradient alloc] initWithStartingColor:[NSColor colorWithRed:.08 green:.13 blue:.17 alpha:1]
                                                         endingColor:[NSColor colorWithRed:.16 green:.09 blue:.15 alpha:1]];
     [gradient drawInRect:bounds angle:29];
-    if (!clockOnly && self.artwork) {
-        CGFloat zoom = animated ? .055 + .025*sin(uptime/9) : .04;
-        NSRect imageRect = NSInsetRect(bounds,-width*zoom,-height*zoom);
-        if (animated) imageRect.origin.x += width*.018*sin(uptime/16);
-        DrawArtwork(fullArtwork || !blur ? self.artwork : self.backgroundArt,imageRect,fullArtwork ? .87 : (blur ? .59 : .43));
-        NSGradient *shade = [[NSGradient alloc] initWithColors:@[
-            [NSColor.blackColor colorWithAlphaComponent:.78],
-            [NSColor.blackColor colorWithAlphaComponent:.34],
-            [NSColor.blackColor colorWithAlphaComponent:.50]
-        ]];
-        [shade drawInRect:bounds angle:90];
+
+    if (clockOnly) {
+        // Nothing playing, or the Clock layout: a big clock in the middle.
+        CGFloat clockY = height*.5;
+        DrawText(self.dateText,NSMakeRect(0,clockY+96*s*1.6,width,25*s*1.6),16*s*1.6,NSFontWeightMedium,.79,NSTextAlignmentCenter);
+        [self.clockText drawInRect:NSMakeRect(0,clockY,width,112*s*1.6) withAttributes:
+         TextStyle([NSFont monospacedDigitSystemFontOfSize:86*s*1.6 weight:NSFontWeightSemibold],.98,NSTextAlignmentCenter)];
+        DrawText(data[@"status"],NSMakeRect(0,clockY-20*s*1.6,width,23*s*1.6),13*s*1.6,NSFontWeightMedium,.70,NSTextAlignmentCenter);
+        return;
     }
 
-    [self updateClock];
-    CGFloat clockY = height*(clockOnly ? .50 : .76);
-    DrawText(self.dateText,NSMakeRect(0,clockY+96*scale,width,25*scale),16*scale,NSFontWeightMedium,.79,NSTextAlignmentCenter);
-    [self.clockText drawInRect:NSMakeRect(0,clockY,width,112*scale) withAttributes:
-     TextStyle([NSFont monospacedDigitSystemFontOfSize:86*scale weight:NSFontWeightSemibold],.98,NSTextAlignmentCenter)];
-    DrawText(data[@"status"],NSMakeRect(0,clockY-20*scale,width,23*scale),13*scale,NSFontWeightMedium,.70,NSTextAlignmentCenter);
-    if (clockOnly) return;
+    // Backdrop: the cover over the whole screen, sharp for Full-Screen Artwork, otherwise blurred
+    // into soft song colors, darker toward the bottom like the lock screen.
+    if (self.artwork) {
+        CGFloat zoom = animated ? .04 + .02*sin(uptime/9) : .03;
+        NSRect imageRect = NSInsetRect(bounds,-width*zoom,-height*zoom);
+        if (animated) imageRect.origin.x += width*.012*sin(uptime/16);
+        BOOL sharp = fullArtwork || !blur || !self.backgroundArt;
+        DrawArtwork(sharp ? self.artwork : self.backgroundArt,imageRect,1);
+    }
+    // With Background Blur off the sharp cover sits behind everything, so it's dimmed more.
+    CGFloat dim = !fullArtwork && !blur ? .3 : 0;
+    NSGradient *shade = [[NSGradient alloc] initWithColors:@[
+        [NSColor.blackColor colorWithAlphaComponent:(fullArtwork ? .55 : .42)+dim],
+        [NSColor.blackColor colorWithAlphaComponent:(fullArtwork ? .05 : .2)+dim],
+        [NSColor.blackColor colorWithAlphaComponent:(fullArtwork ? .12 : .1)+dim]
+    ]];
+    [shade drawInRect:bounds angle:90];
 
+    // The expanded lock screen's layout: cover in the middle (lyrics beside it when there are
+    // some), the song card under it.
+    CGFloat cardHeight = (duration > 0 ? 92 : 64)*s;
+    CGFloat shift = fmax(-60,fmin(60,Number(data[@"cardPosition"],0)))*s;
+    CGFloat cardY = fmax(10*s,height*.07+shift);
+    CGFloat artworkTop = height-fmax(56*s,height*.1);
+    CGFloat artworkBottom = cardY+cardHeight+18*s;
+    CGFloat side = fmax(0,fmin(width-80*s,artworkTop-artworkBottom));
     NSArray *rows = self.lyrics;
     NSInteger active = ActiveLine(rows,lyricPosition);
-    NSDictionary *current = active >= 0 ? rows[active] : ([data[@"line"] length] ? @{@"text":data[@"line"]} : nil);
-    BOOL split = !fullArtwork && self.artwork && rows.count && width/height > 1.28 && width >= 600;
-    BOOL showLine = !split && current != nil;
-    CGFloat cardHeight = (showLine ? 106 : 69)*scale;
-    CGFloat shift = fmax(-60,fmin(60,Number(data[@"cardPosition"],0))) * scale;
-    CGFloat cardY = fmax(8*scale,height*.052 + shift);
-    CGFloat artworkY = fmax(height*.215,cardY+cardHeight+10*scale);
-    CGFloat artworkSide = MIN(MIN(height*.46,width*(split ? .30 : .45)),fmax(0,height*.70-artworkY));
-    CGFloat artworkX = split ? width*.12 : NSMidX(bounds)-artworkSide/2;
-    if (!fullArtwork && self.artwork && artworkSide > 0) {
-        NSRect cover = NSMakeRect(artworkX,artworkY,artworkSide,artworkSide);
+    BOOL lyrics = !fullArtwork && rows.count > 0 && width >= 600*s;
+    CGFloat column = fmin(500*s,width-side-56*s-80*s);
+    CGFloat left = lyrics ? (width-(side+56*s+column))/2 : (width-side)/2;
+    if (!fullArtwork && self.artwork && side > 0) {
+        NSRect cover = NSMakeRect(left,artworkBottom,side,side);
+        CGFloat radius = fmax(12*s,side*.035);
         if (depth) {
-            [NSGraphicsContext saveGraphicsState];
-            NSShadow *shadow = [NSShadow new];
-            shadow.shadowOffset = NSMakeSize(0,-12*scale);
-            shadow.shadowBlurRadius = 26*scale;
-            shadow.shadowColor = [NSColor.blackColor colorWithAlphaComponent:.76];
-            [shadow set];
-            [NSColor.blackColor setFill];
-            [RoundedPath(cover,18*scale) fill];
-            [NSGraphicsContext restoreGraphicsState];
+        [NSGraphicsContext saveGraphicsState];
+        NSShadow *shadow = [NSShadow new];
+        shadow.shadowOffset = NSMakeSize(0,-10*s);
+        shadow.shadowBlurRadius = 24*s;
+        shadow.shadowColor = [NSColor.blackColor colorWithAlphaComponent:.35];
+        [shadow set];
+        [NSColor.blackColor setFill];
+        [RoundedPath(cover,radius) fill];
+        [NSGraphicsContext restoreGraphicsState];
         }
         [NSGraphicsContext saveGraphicsState];
-        [RoundedPath(cover,18*scale) addClip];
+        [RoundedPath(cover,radius) addClip];
         DrawArtwork(self.artwork,cover,1);
         [NSGraphicsContext restoreGraphicsState];
     }
+    if (lyrics) DrawLyricsColumn(rows,active,NSMakeRect(left+side+56*s,artworkBottom,column,side),s,lyricPosition);
 
-    if (split) {
-        CGFloat stride = 46*scale;
-        CGFloat firstY = height*.455 + (rows.count-1)*stride/2;
-        for (NSUInteger i = 0; i < rows.count; i++) {
-            NSRect line = NSMakeRect(width*.50,firstY-i*stride-stride/2,width*.41,stride);
-            if ((NSInteger)i == active) {
-                DrawActiveLine(rows[i],line,26*scale,lyricPosition,NSTextAlignmentLeft);
-            } else {
-                CGFloat opacity = active >= 0 && labs((NSInteger)i-active) == 1 ? .53 : .34;
-                DrawText(rows[i][@"text"],line,20*scale,NSFontWeightSemibold,opacity,NSTextAlignmentLeft);
-            }
-        }
-    }
+    NSFont *titleFont = [NSFont systemFontOfSize:14*s weight:NSFontWeightBold];
+    CGFloat titleWidth = [data[@"title"] sizeWithAttributes:@{NSFontAttributeName:titleFont}].width;
+    CGFloat fitted = fmin(640*s,fmax((fullArtwork ? 340 : 400)*s,ceil(titleWidth)+56*s));
+    CGFloat cardWidth = fullArtwork || lyrics || !self.artwork ? fitted : side;
+    NSRect card = NSMakeRect((width-cardWidth)/2,cardY,cardWidth,cardHeight);
+    DrawSongCard(data,card,s,position,duration,Number(data[@"clearGlass"],0) == 1,glass);
 
-    CGFloat cardWidth = split ? artworkSide : MIN(width*.78,490*scale);
-    CGFloat cardX = split ? artworkX : NSMidX(bounds)-cardWidth/2;
-    NSRect card = NSMakeRect(cardX,cardY,cardWidth,cardHeight);
-    DrawCreditCard(data,showLine ? current : nil,card,scale,progress,lyricPosition);
+    // A small clock in the top-right corner, like the menu bar's, with the status before it.
+    NSString *corner = self.menuClockText ?: self.clockText;
+    if ([data[@"status"] length]) corner = [NSString stringWithFormat:@"%@     %@",data[@"status"],corner];
+    NSDictionary *style = TextStyle([NSFont monospacedDigitSystemFontOfSize:fmax(11,13*s) weight:NSFontWeightMedium],.92,NSTextAlignmentRight);
+    NSMutableDictionary *shadowed = [style mutableCopy];
+    NSShadow *glow = [NSShadow new];
+    glow.shadowBlurRadius = 6*s;
+    glow.shadowColor = [NSColor.blackColor colorWithAlphaComponent:.35];
+    shadowed[NSShadowAttributeName] = glow;
+    [corner drawInRect:NSMakeRect(0,height-12*s-18*s,width-18*s,18*s) withAttributes:shadowed];
 }
 @end

@@ -735,6 +735,14 @@ extension Delegate {
         }
         guard let png else {exit(92)}
         do {try png.write(to:URL(fileURLWithPath:CommandLine.arguments[i+1]))} catch {exit(93)}
+        let buttons = PlayerButtonsPreview(shortcut:.heart).padding(20).background(Color(white:0.3))
+        let buttonsPNG: Data? = MainActor.assumeIsolated {
+            let renderer = ImageRenderer(content:buttons)
+            renderer.scale = 2
+            guard let tiff = renderer.nsImage?.tiffRepresentation else {return nil}
+            return NSBitmapImageRep(data:tiff)?.representation(using:.png,properties:[:])
+        }
+        try? buttonsPNG?.write(to:URL(fileURLWithPath:CommandLine.arguments[i+1].replacingOccurrences(of:".png",with:"-buttons.png")))
         print("Changelog rendered: \(Changelog.entries.count) versions, latest \(Changelog.entries[0].version)")
         exit(0)
     }
@@ -768,8 +776,40 @@ extension Delegate {
             saver.cacheDisplay(in:saver.bounds,to:bitmap)
             do {try bitmap.representation(using:.png,properties:[:])?.write(to:folder.appendingPathComponent("saver-\(layout.rawValue).png"))} catch {exit(96)}
         }
+        // Artwork & Lyrics for a song without lyrics: the cover alone in the middle.
+        m.lyrics = false
+        OverheadUpdateSaverPreview(saver,m.saverSnapshot(includeMedia:true,layout:.artworkAndLyrics))
+        if let bitmap = saver.bitmapImageRepForCachingDisplay(in:saver.bounds) {
+            saver.cacheDisplay(in:saver.bounds,to:bitmap)
+            try? bitmap.representation(using:.png,properties:[:])?.write(to:folder.appendingPathComponent("saver-artworkOnly.png"))
+        }
         print("Screen saver rendered at \(Int(screen.width))×\(Int(screen.height)) in \(SaverLayout.allCases.count) layouts")
         exit(0)
+    }
+    if let i = CommandLine.arguments.firstIndex(of:"--settings-render"),CommandLine.arguments.indices.contains(i+1) {
+        // Renders Settings pages offscreen (tall, so a page fits without scrolling) to PNGs.
+        isRunningUITest = true
+        let folder = CommandLine.arguments[i+1]
+        let pages: [SettingsView.Page] = [.about,.media,.weather,.lockScreen]
+        func render(_ index: Int) {
+            guard index < pages.count else {exit(0)}
+            SettingsView.lastPage = pages[index]
+            let host = NSHostingView(rootView:SettingsView(desk:m,updates:updates))
+            host.frame = NSRect(x:0,y:0,width:640,height:2600)
+            let window = NSWindow(contentRect:host.frame,styleMask:.borderless,backing:.buffered,defer:false)
+            window.contentView = host
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.8) {
+                host.layoutSubtreeIfNeeded()
+                if let rep = host.bitmapImageRepForCachingDisplay(in:host.bounds) {
+                    host.cacheDisplay(in:host.bounds,to:rep)
+                    try? rep.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:"\(folder)/settings-\(pages[index].rawValue).png"))
+                }
+                _ = window
+                render(index + 1)
+            }
+        }
+        render(0)
+        return true
     }
     if CommandLine.arguments.contains("--settings-preview") {
         isRunningUITest = true

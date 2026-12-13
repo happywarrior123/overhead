@@ -60,7 +60,7 @@ struct ReferencePlayer: View {
     /// Lets the small cover morph into a large one drawn by the parent view.
     var artworkNamespace: Namespace.ID?
     var onNotchTap: (() -> Void)?
-    /// The camera's width (in the player's own points), so the page buttons sit beside it.
+    /// The camera's width (in the player's own points), so the Mirror button sits beside it.
     var cameraWidth: CGFloat = 0
     @ObservedObject private var shelf = NotchShelf.shared
     @ObservedObject private var upcoming = UpcomingEvents.shared

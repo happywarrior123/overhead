@@ -1,19 +1,44 @@
 import AppKit
 import SwiftUI
 
-struct OverheadRelease: Decodable {
-    let version: String
-    let build: Int
-    let download: String
-    let notes: String?
+/// Overhead's releases on GitHub. Checking asks GitHub for the latest release (nothing about this
+/// Mac is sent beyond the request itself) and compares its version with this one.
+enum OverheadReleases {
+    static let page = URL(string:"https://github.com/happywarrior123/overhead")!
+    static let website = URL(string:"https://happywarrior123.github.io/overhead/")!
+    static let latest = URL(string:"https://api.github.com/repos/happywarrior123/overhead/releases/latest")!
 
-    func downloadURL(relativeTo feed: URL) -> URL? {
-        guard let url = URL(string:download,relativeTo:feed)?.absoluteURL,
-              url.user == nil,url.password == nil else {return nil}
-        if url.scheme == "https",url.host != nil {return url}
-        guard feed.isFileURL,url.isFileURL,
-              url.deletingLastPathComponent().standardizedFileURL == feed.deletingLastPathComponent().standardizedFileURL
-        else {return nil}
+    /// True when `version` ("0.44.4" or "v0.44.4") is newer than `installed`, comparing numbers.
+    static func isNewer(_ version: String,than installed: String) -> Bool {
+        func parts(_ text: String) -> [Int] {
+            text.trimmingCharacters(in:CharacterSet(charactersIn:"vV "))
+                .split(separator:".").map {Int($0.prefix {$0.isNumber}) ?? 0}
+        }
+        let a = parts(version),b = parts(installed)
+        for i in 0..<max(a.count,b.count) {
+            let x = i < a.count ? a[i] : 0,y = i < b.count ? b[i] : 0
+            if x != y {return x > y}
+        }
+        return false
+    }
+}
+
+struct OverheadRelease: Decodable {
+    let tag: String
+    let page: String
+    let notes: String?
+    let draft: Bool
+    let prerelease: Bool
+
+    enum CodingKeys: String,CodingKey {
+        case tag = "tag_name",page = "html_url",notes = "body",draft,prerelease
+    }
+
+    var version: String {tag.trimmingCharacters(in:CharacterSet(charactersIn:"vV"))}
+    /// Only GitHub release pages of Overhead's own repository are opened.
+    var pageURL: URL? {
+        guard let url = URL(string:page),url.scheme == "https",url.host == "github.com",
+              url.path.hasPrefix(OverheadReleases.page.path + "/releases") else {return nil}
         return url
     }
 }
@@ -26,6 +51,8 @@ final class OverheadUpdates: ObservableObject {
     private var task: Task<Void,Never>?
     private var timer: Timer?
 
+    static var installed: String {Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"}
+
     func start() {
         guard timer == nil else {return}
         automaticCheck()
@@ -36,13 +63,13 @@ final class OverheadUpdates: ObservableObject {
         self.timer = timer
     }
 
+    /// Once a day at most, and only with Automatically Check for Updates on.
     private func automaticCheck() {
         let defaults = UserDefaults.standard
-        guard defaults.bool(forKey:"automaticUpdateChecks"),
-              let feed = defaults.string(forKey:"releaseFeed"),!feed.isEmpty else {return}
+        guard defaults.bool(forKey:"automaticUpdateChecks") else {return}
         let last = defaults.object(forKey:"lastUpdateCheck") as? Date ?? .distantPast
-        if defaults.string(forKey:"lastUpdateFeed") == feed,Date().timeIntervalSince(last) < 24 * 60 * 60 {return}
-        check(feed)
+        if Date().timeIntervalSince(last) < 24 * 60 * 60 {return}
+        check()
     }
 
     func clear() {
@@ -53,51 +80,28 @@ final class OverheadUpdates: ObservableObject {
         status = ""
     }
 
-    func check(_ text: String) {
+    func check() {
         clear()
-        let text = text.trimmingCharacters(in:.whitespacesAndNewlines)
-        guard let feed = URL(string:text),feed.user == nil,feed.password == nil,
-              (feed.scheme == "https" && feed.host != nil) || feed.isFileURL else {
-            status = "Enter an HTTPS release feed or choose a local release file."
-            return
-        }
         UserDefaults.standard.set(Date(),forKey:"lastUpdateCheck")
-        UserDefaults.standard.set(feed.absoluteString,forKey:"lastUpdateFeed")
         checking = true
         task = Task { @MainActor in
             do {
-                let maxBytes = 32 * 1024
-                let data: Data
-                if feed.isFileURL {
-                    let handle = try FileHandle(forReadingFrom:feed)
-                    defer {try? handle.close()}
-                    data = try handle.read(upToCount:maxBytes + 1) ?? Data()
-                } else {
-                    let request = URLRequest(url:feed,timeoutInterval:15)
-                    let (bytes,response) = try await URLSession.shared.bytes(for:request)
-                    guard let response = response as? HTTPURLResponse,(200..<300).contains(response.statusCode),
-                          response.url?.scheme == "https" else {throw URLError(.badServerResponse)}
-                    var collected = Data()
-                    for try await byte in bytes {
-                        guard collected.count < maxBytes else {throw URLError(.dataLengthExceedsMaximum)}
-                        collected.append(byte)
-                    }
-                    data = collected
-                }
-                guard data.count <= maxBytes else {throw URLError(.dataLengthExceedsMaximum)}
+                var request = URLRequest(url:OverheadReleases.latest,timeoutInterval:15)
+                request.setValue("application/vnd.github+json",forHTTPHeaderField:"Accept")
+                let (data,response) = try await URLSession.shared.data(for:request)
+                guard let response = response as? HTTPURLResponse,(200..<300).contains(response.statusCode),
+                      data.count <= 1_000_000 else {throw URLError(.badServerResponse)}
                 let candidate = try JSONDecoder().decode(OverheadRelease.self,from:data)
-                guard candidate.build > 0,!candidate.version.isEmpty,
-                      let link = candidate.downloadURL(relativeTo:feed) else {throw URLError(.cannotDecodeContentData)}
+                guard !candidate.draft,!candidate.prerelease,!candidate.version.isEmpty else {throw URLError(.cannotDecodeContentData)}
                 try Task.checkCancellation()
-                let installed = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") ?? 0
+                let newer = OverheadReleases.isNewer(candidate.version,than:Self.installed)
                 release = candidate
-                download = candidate.build > installed ? link : nil
-                status = candidate.build > installed ? "Overhead \(candidate.version) is available." :
-                    "This Mac has the latest build in this release feed."
+                download = newer ? candidate.pageURL ?? OverheadReleases.page.appendingPathComponent("releases/latest") : nil
+                status = newer ? "Overhead \(candidate.version) is available." : "Overhead \(Self.installed) is the latest version."
                 checking = false
             } catch {
                 guard !Task.isCancelled else {return}
-                status = "Couldn’t check the release feed. Verify the address or choose another file."
+                status = "Couldn’t reach GitHub. Check your internet connection and try again."
                 checking = false
             }
         }
@@ -106,31 +110,22 @@ final class OverheadUpdates: ObservableObject {
 
 struct UpdatePreferences: View {
     @ObservedObject var updates: OverheadUpdates
-    @AppStorage("releaseFeed") private var feed = ""
     @AppStorage("automaticUpdateChecks") private var automatic = false
 
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
             Toggle("Automatically Check for Updates",isOn:$automatic)
-            TextField("Release feed URL",text:$feed).onSubmit {updates.check(feed)}
+            Text("Checks Overhead’s releases on GitHub once a day.")
+                .font(.caption).foregroundStyle(.secondary)
             HStack {
-                Button("Choose Release File…") {
-                    let panel = NSOpenPanel()
-                    if panel.runModal() == .OK,let url = panel.url {feed = url.absoluteString}
-                }
-                Button(updates.checking ? "Checking…" : "Check for Updates"){updates.check(feed)}
+                Button(updates.checking ? "Checking…" : "Check for Updates"){updates.check()}
                     .disabled(updates.checking)
+                if let download = updates.download {
+                    Button("Download Update"){NSWorkspace.shared.open(download)}
+                }
             }
             if !updates.status.isEmpty {Text(updates.status).font(.caption)}
-            if let notes = updates.release?.notes,!notes.isEmpty {Text(notes).font(.caption)}
-            if let download = updates.download {
-                Button(download.isFileURL ? "Show Update in Finder" : "Download Update") {
-                    if download.isFileURL {NSWorkspace.shared.activateFileViewerSelecting([download])}
-                    else {NSWorkspace.shared.open(download)}
-                }
-            }
         }
-        .onChange(of:feed) { _,_ in updates.clear() }
-        .onChange(of:automatic) { _,enabled in if enabled,!feed.isEmpty {updates.check(feed)} }
+        .onChange(of:automatic) { _,enabled in if enabled {updates.check()} }
     }
 }

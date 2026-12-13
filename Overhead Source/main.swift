@@ -139,7 +139,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
                 self.handledPageSwipe = false
             }
             guard abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else {return event}
-            // A full shelf scrolls sideways itself (the page buttons still switch pages).
+            // A full shelf scrolls sideways itself (swiping still switches pages).
             if self.m.notchPage == .shelf,NotchShelf.shared.items.count > NotchShelfView.visibleTiles {return event}
             guard !self.handledPageSwipe else {return nil}
             self.horizontalScroll += event.scrollingDeltaX

@@ -11,6 +11,17 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version:"0.44.4",date:"December 13, 2026",notes:[
+            "The player preview in Settings → Music matches the notch player: your chosen button on the left, then previous, play and next.",
+            "Check for Updates looks at Overhead's releases on GitHub (no feed address to enter), and About links to the website and GitHub.",
+            "Settings and Setup can install the screen saver, so Overhead shows up in System Settings → Screen Saver.",
+            "The screen saver follows Glass Card, Depth Effect and Background Blur again.",
+            "Out-of-date notes removed or corrected in Settings and Setup.",
+        ]),
+        Entry(version:"0.44.3",date:"December 13, 2026",notes:[
+            "The screen saver looks like the expanded lock screen player: a big cover over soft song colors, lyrics beside it, and the song card below.",
+            "A small date and time sit in the top-right corner, like the menu bar's, instead of a big clock.",
+        ]),
         Entry(version:"0.44.2",date:"December 13, 2026",notes:[
             "The screen saver shows a sharp album cover instead of a small, blocky one, especially in Full-Screen Artwork.",
             "The installed screen saver now updates with Overhead.",

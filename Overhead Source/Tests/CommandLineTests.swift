@@ -267,12 +267,13 @@ private func selfTest() -> Never {
     precondition(SpotifyTrackURI("spotify:episode:"+spotifyID) == nil && SpotifyTrackURI(spotifyID+"/") == nil)
     precondition(HeadphoneListeningMode(reportedName:"Adaptive Audio") == .adaptive)
     precondition(HeadphoneListeningMode(reportedName:"Default") == nil)
-    let manifest = try! JSONDecoder().decode(OverheadRelease.self,from:Data(
-        #"{"version":"0.15","build":19,"download":"Overhead-Mac.zip"}"#.utf8))
-    let feed = URL(string:"https://example.com/releases/manifest.json")!
-    precondition(manifest.downloadURL(relativeTo:feed)?.absoluteString == "https://example.com/releases/Overhead-Mac.zip")
-    precondition(OverheadRelease(version:"1.0",build:100,download:"http://example.com/update.zip",notes:nil)
-        .downloadURL(relativeTo:feed) == nil)
+    // GitHub's latest-release answer: only Overhead's own release pages are opened.
+    let release = try! JSONDecoder().decode(OverheadRelease.self,from:Data(
+        #"{"tag_name":"v0.45.0","html_url":"https://github.com/happywarrior123/overhead/releases/tag/v0.45.0","body":"Notes","draft":false,"prerelease":false}"#.utf8))
+    precondition(release.version == "0.45.0" && release.pageURL != nil)
+    let elsewhere = try! JSONDecoder().decode(OverheadRelease.self,from:Data(
+        #"{"tag_name":"v9","html_url":"https://example.com/overhead.zip","draft":false,"prerelease":false}"#.utf8))
+    precondition(elsewhere.pageURL == nil)
     print("Spotify track IDs, accessory modes and update links verified")
     var awakeWindow = PlaybackAwakeWindow()
     precondition(awakeWindow.shouldHold(playing:true,limit:15,at:10))
@@ -576,6 +577,12 @@ private func selfTest() -> Never {
         precondition(files.contents(atPath:installed.appendingPathComponent(binary).path) == Data("new".utf8))
         precondition(!ScreenSaverInstall.refresh(bundled:bundled,installed:installed))
     }
+    // Updates compare versions by number, with or without a leading v.
+    precondition(OverheadReleases.isNewer("v0.44.10",than:"0.44.9"))
+    precondition(OverheadReleases.isNewer("0.45",than:"0.44.9"))
+    precondition(!OverheadReleases.isNewer("v0.44.4",than:"0.44.4"))
+    precondition(!OverheadReleases.isNewer("0.44.3",than:"0.44.4"))
+    precondition(OverheadReleases.isNewer("1.0.0",than:"0.99.99"))
     // The changelog in Settings → About starts with this version (add an entry with every release).
     let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     precondition(Changelog.entries.first?.version == version,"Changelog.swift has no entry for \(version)")
@@ -642,7 +649,7 @@ private func nowPlayingProbe() -> Never {
 /// Launch tests that start the full app (with test hooks) instead of exiting early.
 var isLaunchTest: Bool {
     ["--ui-test","--settings-preview","--lock-screen-test","--live-lock-test","--lock-input-test",
-     "--lyrics-flow-test","--open-app-test","--notch-pages-test","--player-switch-test","--crossfade-test","--changelog-render","--saver-render"].contains {CommandLine.arguments.contains($0)}
+     "--lyrics-flow-test","--open-app-test","--notch-pages-test","--player-switch-test","--crossfade-test","--changelog-render","--saver-render","--settings-render"].contains {CommandLine.arguments.contains($0)}
 }
 #endif
 

@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/happywarrior123/overhead/releases/download/v0.44.2/Overhead-0.44.2-Mac-arm64.zip"><strong>↓ Download for Mac</strong></a>
+  <a href="https://github.com/happywarrior123/overhead/releases/download/v0.44.4/Overhead-0.44.4-Mac-arm64.zip"><strong>↓ Download for Mac</strong></a>
   &nbsp;·&nbsp;
   <a href="#install-from-terminal">Install from Terminal</a>
   &nbsp;·&nbsp;
@@ -21,7 +21,7 @@
   <a href="#build-from-source">Build from source</a>
 </p>
 
-<p align="center"><sub>v0.44.2 &nbsp;·&nbsp; macOS 15 or later &nbsp;·&nbsp; Apple silicon download</sub></p>
+<p align="center"><sub>v0.44.4 &nbsp;·&nbsp; macOS 15 or later &nbsp;·&nbsp; Apple silicon download</sub></p>
 
 <p align="center">
   <img src="overhead-hero.jpg" width="100%" alt="Overhead’s expanded notch player showing Flower in a Hurricane, a scrubber, a waveform, and playback controls">
@@ -82,7 +82,7 @@ The installer verifies the download, installs the app, and opens it. In Overhead
 
 ### Download the ZIP
 
-1. [Download the Mac app ZIP](https://github.com/happywarrior123/overhead/releases/download/v0.44.2/Overhead-0.44.2-Mac-arm64.zip) and extract it.
+1. [Download the Mac app ZIP](https://github.com/happywarrior123/overhead/releases/download/v0.44.4/Overhead-0.44.4-Mac-arm64.zip) and extract it.
 2. Open **Overhead.app** on an Apple silicon Mac running macOS 15 or later. The bundled build is ad-hoc signed. If macOS blocks the downloaded copy, build it locally using the steps below.
 3. Use the menu bar icon or hover over the notch. Open **Overhead → Settings → General → Setup and permissions** to configure the features you use.
 4. Start a song in your usual player. Overhead defaults to **Automatic** and follows supported Now Playing sessions.
@@ -101,7 +101,7 @@ The installer verifies the download, installs the app, and opens it. In Overhead
 
 ## Build from source
 
-Browse [Overhead Source](Overhead%20Source/) for the Swift and Objective-C code, tests, icons, screen saver, Now Playing helper, and Chrome extension. The [development ZIP](https://github.com/happywarrior123/overhead/releases/download/v0.44.2/Overhead-0.44.2-Mac-Development.zip) bundles the same source with the built app and setup notes.
+Browse [Overhead Source](Overhead%20Source/) for the Swift and Objective-C code, tests, icons, screen saver, Now Playing helper, and Chrome extension. The [development ZIP](https://github.com/happywarrior123/overhead/releases/download/v0.44.4/Overhead-0.44.4-Mac-Development.zip) bundles the same source with the built app and setup notes.
 
 Install Xcode with a macOS 26 or newer SDK and select it as your active developer directory. From a terminal, run:
 

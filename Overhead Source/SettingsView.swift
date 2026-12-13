@@ -8,7 +8,7 @@ struct SettingsView: View {
     @ObservedObject var desk: Desk
     let updates: OverheadUpdates
     /// Reopening Settings returns to the page it was on (the window is rebuilt each time).
-    private static var lastPage: Page = .general
+    static var lastPage: Page = .general
     @State private var selection: Page = SettingsView.lastPage
     @State private var search = ""
     @State private var loginStatus = SMAppService.mainApp.status
@@ -95,7 +95,7 @@ struct SettingsView: View {
         return bundles
     }
 
-    private enum Page: String, CaseIterable, Identifiable {
+    enum Page: String, CaseIterable, Identifiable {
         case general = "General", media = "Media", lockScreen = "Lock Screen"
         case sensory = "Sensory", battery = "Battery", focus = "Focus", weather = "Weather", calendar = "Calendar", shelf = "Shelf"
         case accessories = "Accessories", about = "About"
@@ -143,18 +143,7 @@ struct SettingsView: View {
                                 Text(title).font(.system(size:11,weight:.semibold))
                                     .foregroundStyle(.tertiary).padding(.top,14).padding(.leading,10)
                             }
-                            Button {selection = page} label: {
-                                HStack(spacing:8) {
-                                    Image(systemName:page.icon).font(.system(size:14,weight:.medium))
-                                        .frame(width:30,height:30)
-                                        .background(Color.primary.opacity(0.12),in:RoundedRectangle(cornerRadius:9))
-                                        .overlay(RoundedRectangle(cornerRadius:9).strokeBorder(.primary.opacity(0.13)))
-                                    Text(page.rawValue).font(.system(size:14,weight:.semibold))
-                                    Spacer(minLength:0)
-                                }.padding(6)
-                                    .background(selection == page ? Color.primary.opacity(0.14) : .clear,in:RoundedRectangle(cornerRadius:14))
-                                    .contentShape(Rectangle())
-                            }.buttonStyle(.plain).accessibilityAddTraits(selection == page ? .isSelected : [])
+                            sidebarRow(page)
                         }
                     }
                 }
@@ -203,7 +192,7 @@ struct SettingsView: View {
         case .calendar: keywords = "Events Upcoming Google iCloud Meetings Join Internet Accounts"
         case .accessories: keywords = "AirPods Bluetooth"
         case .media: keywords = "Default Player Spotify Apple Music Other Source Automatic Browser Equalizer"
-        case .about: keywords = "Version Updates Release Feed Changelog What's New"
+        case .about: keywords = "Version Updates GitHub Website Changelog What's New"
         default: keywords = ""
         }
         return search.isEmpty || (page.rawValue+" "+keywords).localizedCaseInsensitiveContains(search)
@@ -214,6 +203,40 @@ struct SettingsView: View {
             .frame(maxWidth:.infinity,alignment:.leading).padding(19)
             .background(Color.primary.opacity(0.065),in:RoundedRectangle(cornerRadius:21))
             .overlay(RoundedRectangle(cornerRadius:21).strokeBorder(.primary.opacity(0.10),lineWidth:0.5))
+    }
+
+    private func sidebarRow(_ page: Page) -> some View {
+        let selected = selection == page
+        return Button {selection = page} label: {
+            HStack(spacing:8) {
+                Image(systemName:page.icon).font(.system(size:14,weight:.medium))
+                    .frame(width:30,height:30)
+                    .background(Color.primary.opacity(0.12),in:RoundedRectangle(cornerRadius:9))
+                    .overlay(RoundedRectangle(cornerRadius:9).strokeBorder(.primary.opacity(0.13)))
+                Text(page.rawValue).font(.system(size:14,weight:.semibold))
+                Spacer(minLength:0)
+            }
+            .padding(6)
+            .background(selected ? Color.primary.opacity(0.14) : Color.clear,in:RoundedRectangle(cornerRadius:14))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var spotifyAccount: some View {
+        VStack(alignment:.leading,spacing:10) {
+            Text("Not needed: the heart already works through the Spotify app. Connecting a Spotify developer app lets Overhead like songs without bringing Spotify forward when its window is hidden.")
+                .font(.caption).foregroundStyle(.secondary)
+            SpotifyLibraryPreferences(spotify:desk.spotify)
+        }
+    }
+
+    private var aboutLinks: some View {
+        HStack(spacing:16) {
+            Link("Website",destination:OverheadReleases.website)
+            Link("GitHub",destination:OverheadReleases.page)
+        }.font(.callout)
     }
 
     private func heading(_ title: String) -> some View {
@@ -383,7 +406,7 @@ struct SettingsView: View {
                 Text("With nothing playing, the play button starts this app. Other resumes whichever app played last.")
                     .font(.caption).foregroundStyle(.secondary)
                 Text(SystemNowPlayingMonitor.isAvailable
-                     ? "Automatic follows whatever is playing on your Mac: Apple Music, Spotify, SoundCloud or YouTube in a browser, Podcasts, and other apps. Shuffle, repeat and Liked Songs are available with Spotify."
+                     ? "Automatic follows whatever is playing on your Mac: Apple Music, Spotify, SoundCloud or YouTube in a browser, Podcasts, and other apps. Shuffle, repeat and the heart work with Spotify and Apple Music."
                      : "Automatic follows active playback from Spotify or the browser bridge.")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -436,17 +459,7 @@ struct SettingsView: View {
                         Label(item.rawValue,systemImage:item.icon).tag(item)
                     }
                 }
-                HStack(spacing:24) {
-                    Image(systemName:"ellipsis").opacity(0.57)
-                    Image(systemName:shortcut.icon).opacity(shortcut.hasSideIcon ? 0.8 : 0)
-                    Image(systemName:"backward.fill")
-                    Image(systemName:"play.fill").font(.system(size:19,weight:.semibold))
-                    Image(systemName:"forward.fill")
-                }
-                .font(.system(size:14,weight:.semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal,18).padding(.vertical,10)
-                .background(.black,in:RoundedRectangle(cornerRadius:11))
+                PlayerButtonsPreview(shortcut:shortcut)
                 .accessibilityLabel("Player preview. Left button: "+shortcut.rawValue)
                 if shortcut == .heart {
                     Text("Heart adds or removes the song in Spotify Liked Songs or Apple Music Favorites, through the apps themselves. No account to connect.")
@@ -472,12 +485,6 @@ struct SettingsView: View {
                     Button("Import timed lyrics…"){desk.importLyrics()}
                 }
                 Toggle("Repeat local file",isOn:Binding(get:{desk.repeatOne},set:{_ in desk.repeatFile()}))
-                if desk.track.source == "Spotify" {
-                    HStack {
-                        Button("Shuffle"){desk.scriptCommand("set shuffling to not shuffling")}
-                        Button("Repeat"){desk.scriptCommand("set repeating to not repeating")}
-                    }
-                }
             }
             heading("Appearance")
             group {
@@ -487,7 +494,7 @@ struct SettingsView: View {
                 settingToggle("Heart Match Song Color",isOn:$heartSongColor)
             }
             heading("Spotify Account (Optional)")
-            group {SpotifyLibraryPreferences(spotify:desk.spotify)}
+            group {spotifyAccount}
         case .sensory:
             group {
                 settingToggle("Silence Mode",isOn:Binding(get:{desk.silenceEnabled},set:desk.setSilence))
@@ -631,7 +638,7 @@ struct SettingsView: View {
                 }
                 if !desk.weather.isEmpty {Text(desk.weather+" · Open-Meteo").font(.caption)}
                 if notchWeather {
-                    Text("Swipe horizontally over the open notch, or use the buttons beside the camera, to switch between music, weather and the shelf.")
+                    Text("Swipe horizontally over the open notch to switch between music, weather, events and the shelf.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -796,10 +803,8 @@ struct SettingsView: View {
                 if desk.saverSharing {settingToggle("Status Widgets",isOn:$saverWidgets)}
                 HStack {
                     Button("Preview Screen Saver"){desk.onSaverPreview?(saverLayout)}
-                    Button("Choose Screen Saver…"){
-                        if let url = URL(string:"x-apple.systempreferences:com.apple.Wallpaper-Settings.extension") {
-                            NSWorkspace.shared.open(url)
-                        }
+                    Button(ScreenSaverInstall.buttonTitle){
+                        ScreenSaverInstall.installAndChoose()
                     }
                 }
                 Button("Open macOS Lock Screen Settings…"){
@@ -853,7 +858,7 @@ struct SettingsView: View {
             group {
                 let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
                 LabeledContent("Overhead",value:"Version "+version)
-                Text("Personal build for this Mac.").font(.caption).foregroundStyle(.secondary)
+                aboutLinks
             }
             heading("What's New")
             group {ChangelogView()}
@@ -964,5 +969,32 @@ struct LockScreenSettingsPreview: View {
             let preview: LockScreenPlayer.PreviewLayout = layout == "Album" ? .album : .card
             image = LockScreenPlayer.preview(desk:desk,layout:preview,backdrop:backdrop == "Artwork")
         }
+    }
+}
+
+/// Settings → Music: the notch player's bottom row as it looks now, with the chosen left button,
+/// then previous, play and next in the middle.
+struct PlayerButtonsPreview: View {
+    let shortcut: PlayerShortcut
+
+    var body: some View {
+        HStack(spacing:0) {
+            Image(systemName:shortcut.icon).font(.system(size:14,weight:.semibold))
+                .foregroundStyle(.white.opacity(0.76)).opacity(shortcut.hasSideIcon ? 1 : 0)
+                .frame(width:51,alignment:.leading)
+            Spacer(minLength:4)
+            Image(systemName:"backward.fill").font(.system(size:18,weight:.semibold)).frame(width:35)
+            Spacer(minLength:5)
+            Image(systemName:"pause.fill").font(.system(size:25,weight:.semibold)).frame(width:35)
+            Spacer(minLength:5)
+            Image(systemName:"forward.fill").font(.system(size:18,weight:.semibold)).frame(width:35)
+            Spacer(minLength:4)
+            Color.clear.frame(width:51,height:1)
+        }
+        .foregroundStyle(.white)
+        .frame(width:300,height:36)
+        .padding(.horizontal,22).padding(.vertical,10)
+        .background(.black,in:RoundedRectangle(cornerRadius:14))
+        .frame(maxWidth:.infinity)
     }
 }
