@@ -14,12 +14,22 @@ const PAGES = [
 ];
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-// ---- Playback, shared by every notch on the page ----
+// The app's own sample lyrics (used in its tests), repeated through a sample track.
+function sampleLyrics(duration) {
+  const lines = ["The horizon fades behind us", "In the quiet between the lights", "We can hear the city breathe",
+    "There is time before the morning", "Let the moment stay"];
+  const out = [];
+  for (let at = 2, i = 0; at < duration - 2; at += 4, i++) out.push({ at, text: lines[i % lines.length] });
+  return out;
+}
+
+// ---- Playback, shared by every notch and screen on the page ----
 const player = {
   tracks: [
-    { title: "Flower in a Hurricane", artist: "Justice, Tame Impala, SZA & King Gizzard & The Lizard Wizard", duration: 224, cover: "url(overhead-cover.jpg)" },
-    { title: "Evening Session", artist: "Sample artist", duration: 149, cover: "linear-gradient(135deg,#ff6a3d,#c3189b 55%,#6a2bd9)" },
-    { title: "Morning Light", artist: "Sample artist", duration: 201, cover: "linear-gradient(135deg,#3fb6ff,#33d6b0 55%,#c6f36b)" },
+    { title: "Flower in a Hurricane", artist: "Justice, Tame Impala, SZA & King Gizzard & The Lizard Wizard", duration: 224,
+      cover: "url(overhead-cover.jpg)", tint: "138,63,209", lyrics: [{ at: 40, text: "Like a flower in a hurricane" }] },
+    { title: "Evening Session", artist: "Sample artist", duration: 149, cover: "linear-gradient(135deg,#ff6a3d,#c3189b 55%,#6a2bd9)", tint: "194,65,47", lyrics: sampleLyrics(149) },
+    { title: "Morning Light", artist: "Sample artist", duration: 201, cover: "linear-gradient(135deg,#3fb6ff,#33d6b0 55%,#c6f36b)", tint: "47,150,160", lyrics: sampleLyrics(201) },
   ],
   index: 0,
   position: 47,
@@ -83,6 +93,12 @@ const icon = {
   next: '<svg viewBox="0 0 26 16"><path d="M13.8 2.2v11.6c0 .8.9 1.3 1.6.8L23.6 9a1.2 1.2 0 0 0 0-2l-8.2-5.6c-.7-.5-1.6 0-1.6.8zm-12 0v11.6c0 .8.9 1.3 1.6.8L11.6 9a1.2 1.2 0 0 0 0-2L3.4 1.4c-.7-.5-1.6 0-1.6.8z" fill="currentColor"/></svg>',
   play: '<svg viewBox="0 0 18 22"><path d="M2 2.4v17.2c0 1 1.1 1.6 1.9 1.1l13.4-8.6c.8-.5.8-1.7 0-2.2L3.9 1.3C3.1.8 2 1.4 2 2.4z" fill="currentColor"/></svg>',
   pause: '<svg viewBox="0 0 18 22"><rect x="1.5" y="1" width="5.4" height="20" rx="1.4" fill="currentColor"/><rect x="11.1" y="1" width="5.4" height="20" rx="1.4" fill="currentColor"/></svg>',
+  heart: '<svg viewBox="0 0 20 18"><path d="M10 16.6S1.6 11.6 1.6 6.1A4.4 4.4 0 0 1 10 4.2a4.4 4.4 0 0 1 8.4 1.9c0 5.5-8.4 10.5-8.4 10.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+  heartFill: '<svg viewBox="0 0 20 18"><path d="M10 16.6S1.6 11.6 1.6 6.1A4.4 4.4 0 0 1 10 4.2a4.4 4.4 0 0 1 8.4 1.9c0 5.5-8.4 10.5-8.4 10.5z" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+  lyrics: '<svg viewBox="0 0 20 18"><path d="M3.6 1.5h12.8c1.2 0 2.1.9 2.1 2.1v8c0 1.2-.9 2.1-2.1 2.1H9.2l-4.3 3v-3H3.6c-1.2 0-2.1-.9-2.1-2.1v-8c0-1.2.9-2.1 2.1-2.1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.4 6.2h2.4v2.3c0 1.1-.5 1.8-1.6 2.2M11.2 6.2h2.4v2.3c0 1.1-.5 1.8-1.6 2.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  lyricsFill: '<svg viewBox="0 0 20 18"><path d="M3.6 1.5h12.8c1.2 0 2.1.9 2.1 2.1v8c0 1.2-.9 2.1-2.1 2.1H9.2l-4.3 3v-3H3.6c-1.2 0-2.1-.9-2.1-2.1v-8c0-1.2.9-2.1 2.1-2.1z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.4 6.2h2.4v2.3c0 1.1-.5 1.8-1.6 2.2M11.2 6.2h2.4v2.3c0 1.1-.5 1.8-1.6 2.2" fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  more: '<svg viewBox="0 0 20 6"><circle cx="3" cy="3" r="1.9" fill="currentColor"/><circle cx="10" cy="3" r="1.9" fill="currentColor"/><circle cx="17" cy="3" r="1.9" fill="currentColor"/></svg>',
+  speaker: '<svg viewBox="0 0 22 18"><path d="M2 6.2h3.4L10 2.4v13.2l-4.6-3.8H2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.6 6a4.2 4.2 0 0 1 0 6M16.4 3.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
   camera: '<svg viewBox="0 0 16 18"><circle cx="8" cy="7" r="5.6" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="7" r="2" fill="currentColor"/><path d="M5 13.4 4.2 16.5h7.6L11 13.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
 };
 
@@ -354,3 +370,5 @@ function tick() {
 }
 tick();
 setInterval(tick, 15000);
+
+export { player, time, icon, meterBars, clamp, notches };

@@ -16,6 +16,7 @@
   <link rel="icon" href="overhead-icon.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="notch.js"></script>
+  <script type="module" src="screens.js"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -26,6 +27,7 @@
       <nav class="nav-links" aria-label="Main navigation">
         <a href="#features">Features</a>
         <a href="#try">Try it</a>
+        <a href="#options">Options</a>
         <a href="#feedback">Feedback</a>
         <a href="#faq">FAQ</a>
         <a href="https://github.com/happywarrior123/overhead">GitHub</a>
@@ -59,7 +61,7 @@
       <p class="meta">macOS 15 or later <span aria-hidden="true">·</span> Apple silicon <span aria-hidden="true">·</span> Works with any music app</p>
     </section>
 
-    <section id="features" class="showcase wrap" aria-label="Overhead on a MacBook screen">
+    <section id="features" class="showcase wrap" data-zoom="in" aria-label="Overhead on a MacBook screen">
       <input class="sr-only" type="radio" name="shot" id="shot-notch" checked>
       <input class="sr-only" type="radio" name="shot" id="shot-display">
       <input class="sr-only" type="radio" name="shot" id="shot-lock">
@@ -70,6 +72,7 @@
           <div class="pt">
             <div class="scene scene-notch">
               <div class="wallpaper"></div>
+              <div class="zoom">
               <div class="menubar">
                 <span class="menu-left"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span></span>
                 <span class="menu-right">
@@ -80,6 +83,7 @@
                 </span>
               </div>
               <div class="notch-mount" id="notch-showcase" data-notch="open"></div>
+              </div>
             </div>
             <div class="scene scene-display">
               <div class="wallpaper"></div>
@@ -112,10 +116,52 @@
         <label for="shot-saver"><img src="overhead-screensaver.jpg" alt="" loading="lazy">Screen saver</label>
       </div>
       <div class="captions">
-        <p class="caption caption-notch"><b>Notch player.</b> Actual size on a 13-inch MacBook Air. Hover over it, or click to keep it open; it works, so try the buttons.</p>
-        <p class="caption caption-display"><b>Listening Display.</b> A window with the artwork, synced lyrics and the player. The notch keeps the cover and waveform while it’s closed.</p>
-        <p class="caption caption-lock"><b>Lock screen.</b> Controls, artwork and lyrics while your Mac is locked. Lyrics stay on until you press the button again.</p>
-        <p class="caption caption-saver"><b>Screen saver.</b> Artwork &amp; Lyrics, Full-Screen Artwork and Clock layouts, with a small clock in the corner.</p>
+        <p class="caption caption-notch"><b>Notch player.</b> Zoomed in on the notch. Hover over it, or click to keep it open, then try the buttons or swipe sideways to change pages.</p>
+        <p class="caption caption-display"><b>Listening Display.</b> A window with the artwork, synced lyrics and the player. Everything works: play, skip, scrub, click a lyric to jump to it, Expand artwork, and the Display menu.</p>
+        <p class="caption caption-lock"><b>Lock screen.</b> Click the player to open the artwork. The lyrics button keeps lyrics on until you press it again; otherwise click the background to go back.</p>
+        <p class="caption caption-saver"><b>Screen saver.</b> Pick a layout below. The lyrics and the song card follow the music, and the small clock shows your time.</p>
+      </div>
+      <div class="screen-options options-notch">
+        <div class="chip-group" role="group" aria-label="View">
+          <span>View</span>
+          <button type="button" data-zoom-to="in" aria-pressed="true">Zoomed in</button>
+          <button type="button" data-zoom-to="actual" aria-pressed="false">Actual size</button>
+        </div>
+      </div>
+      <div class="screen-options options-lock">
+        <div class="chip-group" role="group" aria-label="Player size" data-screen="lock" data-screen-option="enlarged">
+          <span>Player</span>
+          <button type="button" data-value="false" aria-pressed="true">Compact</button>
+          <button type="button" data-value="true" aria-pressed="false">Expanded</button>
+        </div>
+        <div class="chip-group" role="group" aria-label="Background" data-screen="lock" data-screen-option="background">
+          <span>Background</span>
+          <button type="button" data-value="wallpaper" aria-pressed="false">Wallpaper</button>
+          <button type="button" data-value="colors" aria-pressed="true">Song Colors</button>
+          <button type="button" data-value="cover" aria-pressed="false">Album Cover</button>
+        </div>
+        <div class="chip-group" role="group" aria-label="Clock" data-screen="lock" data-screen-option="clock">
+          <span>Clock</span>
+          <button type="button" data-value="system" aria-pressed="true">macOS</button>
+          <button type="button" data-value="rounded" aria-pressed="false">Rounded</button>
+          <button type="button" data-value="serif" aria-pressed="false">Serif</button>
+          <button type="button" data-value="glass" aria-pressed="false">Glass</button>
+          <button type="button" data-value="thin" aria-pressed="false">Thin</button>
+          <button type="button" data-value="mono" aria-pressed="false">Mono</button>
+        </div>
+      </div>
+      <div class="screen-options options-saver">
+        <div class="chip-group" role="group" aria-label="Layout" data-screen="saver" data-screen-option="layout">
+          <span>Layout</span>
+          <button type="button" data-value="artworkAndLyrics" aria-pressed="true">Artwork &amp; Lyrics</button>
+          <button type="button" data-value="fullArtwork" aria-pressed="false">Full-Screen Artwork</button>
+          <button type="button" data-value="clock" aria-pressed="false">Clock</button>
+        </div>
+        <div class="chip-group" role="group" aria-label="Animate artwork" data-screen="saver" data-screen-option="animate">
+          <span>Animate artwork</span>
+          <button type="button" data-value="true" aria-pressed="true">On</button>
+          <button type="button" data-value="false" aria-pressed="false">Off</button>
+        </div>
       </div>
     </section>
 
@@ -161,6 +207,79 @@
         <article><h3>Mirror</h3><p>Check your camera in a compact preview, with Center Stage on supported Macs.</p></article>
       </div>
       <p class="fineprint">Showcase track: “Flower in a Hurricane” by Justice featuring Tame Impala, SZA, and King Gizzard &amp; the Lizard Wizard. Screenshots use the single’s cover art and a short lyric excerpt.</p>
+    </section>
+
+    <section id="options" class="section wrap" aria-labelledby="options-title">
+      <header class="section-head">
+        <h2 id="options-title">Everything it does.<br><span>Every way to style it.</span></h2>
+        <p>All of Overhead’s functions and design options, as they appear in Settings.</p>
+      </header>
+      <div class="areas">
+        <article class="area">
+          <h3>Notch</h3>
+          <h4>Does</h4>
+          <ul><li>Opens when you point at it, or with a click</li><li>Swipe between Music, Weather, Calendar and Shelf</li><li>Mirror button to check your camera, with Center Stage</li><li>Works on displays without a notch, as a tab under the menu bar</li><li>Can hide in full screen and from screen recordings</li><li>Launches at login; hides the menu bar’s Now Playing item while it runs</li></ul>
+          <h4>Looks</h4>
+          <ul><li>Notch size, from 85% to 130%</li><li>Glass appearance, with tint strength</li><li>Round bottom corners</li><li>Blur around the open notch</li><li>Artwork background</li><li>Live waveform, haptic touch and expand on hover</li><li>Show on: Automatic, All Displays or one display</li><li>Menu bar icon on or off</li></ul>
+        </article>
+        <article class="area">
+          <h3>Music</h3>
+          <h4>Does</h4>
+          <ul><li>Works with any player (Automatic), or pick a default player</li><li>Play, pause, skip, scrub, shuffle and repeat</li><li>The heart likes songs in Spotify and favorites them in Apple Music, without signing in</li><li>Plays your own audio files, with the macOS media controls</li><li>Five-band equalizer: Flat, Bass Boost, Live, Treble Boost or your own</li><li>Switch audio output from the player</li><li>Collapse on pause, hiding after Instant, 3 or 10 seconds</li></ul>
+          <h4>Looks</h4>
+          <ul><li>Left player button: Previous Track, Toggle Lyrics, Listening Display, Heart, Shuffle, Repeat or None</li><li>Explicit tag, with color match</li><li>Animated artwork</li><li>Heart in the song’s color</li></ul>
+        </article>
+        <article class="area">
+          <h3>Lyrics</h3>
+          <h4>Does</h4>
+          <ul><li>Synchronized lyrics, with more lyrics sources</li><li>Syllable-by-syllable timing</li><li>Nudge the timing up to two seconds either way</li><li>In the notch, on the lock screen, in the Listening Display and the screen saver</li></ul>
+          <h4>Looks</h4>
+          <ul><li>Lyrics in the notch on or off</li><li>Side-by-side lyrics in the Listening Display</li></ul>
+        </article>
+        <article class="area">
+          <h3>Lock screen</h3>
+          <h4>Does</h4>
+          <ul><li>Your player while the Mac is locked; it never takes focus</li><li>Click to open the artwork; lyrics stay on until you turn them off</li><li>Heart, playback and lyrics buttons</li><li>Lock and unlock sounds, with their own volume</li></ul>
+          <h4>Looks</h4>
+          <ul><li>Player size: Compact or Expanded</li><li>Background: Wallpaper, Song Colors or Album Cover</li><li>Live album covers</li><li>Clock: macOS, Rounded, Serif, Glass, Thin or Mono</li><li>How frosted the glass is</li><li>Battery, headphone and weather widgets, and where they sit</li></ul>
+        </article>
+        <article class="area">
+          <h3>Listening Display and screen saver</h3>
+          <h4>Does</h4>
+          <ul><li>A window with the clock, artwork, player and lyrics</li><li>Expand the artwork, or add a motion video for an album</li><li>Keep the display awake while playing, or for 15, 30 or 60 minutes</li><li>Your music in the macOS screen saver</li></ul>
+          <h4>Looks</h4>
+          <ul><li>Ambient artwork and status widgets</li><li>Glass card: Clear or Frosted, and its position</li><li>Depth effect</li><li>Screen saver layout: Artwork &amp; Lyrics, Full-Screen Artwork or Clock</li><li>Animated artwork</li></ul>
+        </article>
+        <article class="area">
+          <h3>Volume, brightness and more</h3>
+          <h4>Does</h4>
+          <ul><li>Volume and brightness overlays you can drag</li><li>Can replace the macOS volume and brightness pop-ups</li><li>Charger, AirPods and other accessory, output change and listening mode alerts</li><li>Focus alert and Focus widget</li><li>Silence Mode mutes alerts and media in one switch</li></ul>
+          <h4>Looks</h4>
+          <ul><li>Style: Notch, Compact Notch or Screen Edge (volume can also sit beside the notch)</li><li>Show the percentage</li><li>Match the song’s color</li><li>Labels: Automatic, Icon or Name</li><li>How long alerts stay, from 1 to 6 seconds</li><li>Charging and accessory alerts: Detailed or Compact, with a 3D AirPods glyph</li><li>Choose which alerts still show while Focus is on</li></ul>
+        </article>
+        <article class="area">
+          <h3>Weather</h3>
+          <h4>Does</h4>
+          <ul><li>Current conditions in the notch</li><li>Hourly and weekly forecast, with rain chances</li><li>Your approximate location, or a city you choose</li></ul>
+          <h4>Looks</h4>
+          <ul><li>Temperature: Automatic, °F or °C</li></ul>
+        </article>
+        <article class="area">
+          <h3>Calendar</h3>
+          <h4>Does</h4>
+          <ul><li>Your upcoming events in the notch</li><li>One click to join a call</li><li>Pick which accounts to show</li></ul>
+          <h4>Looks</h4>
+          <ul><li>Show: Today, Next 3 Days or Next Week</li></ul>
+        </article>
+        <article class="area">
+          <h3>Shelf</h3>
+          <h4>Does</h4>
+          <ul><li>Drop files on the notch to keep them close</li><li>Drag them back out, or share them with AirDrop</li></ul>
+          <h4>Looks</h4>
+          <ul><li>Open the shelf when you drag files to the notch</li></ul>
+        </article>
+      </div>
+      <p class="fineprint">Plus a daily update check, What’s New in Settings, and Setup to grant only the permissions you need.</p>
     </section>
 
     <section id="faq" class="section faq wrap" aria-labelledby="faq-title">
