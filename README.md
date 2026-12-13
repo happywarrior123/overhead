@@ -1,0 +1,105 @@
+<p align="center">
+  <img src="overhead-icon.png" width="96" height="96" alt="Overhead app icon">
+</p>
+
+<h1 align="center">Overhead</h1>
+
+<p align="center"><strong>Music, lyrics, and Mac controls in your notch.</strong></p>
+
+<p align="center">
+  Hover at the top of your display to see what’s playing.<br>
+  Open the Listening Display when the song deserves the whole screen.
+</p>
+
+<p align="center">
+  <a href="https://github.com/happywarrior123/overhead/raw/refs/heads/main/Overhead-0.43.8-Mac-Development.zip"><strong>↓ Download for Mac</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#features">Explore features</a>
+  &nbsp;·&nbsp;
+  <a href="#build-from-source">Build from source</a>
+</p>
+
+<p align="center"><sub>v0.43.8 &nbsp;·&nbsp; macOS 15 or later &nbsp;·&nbsp; Apple silicon download</sub></p>
+
+<p align="center">
+  <img src="overhead-hero.jpg" width="100%" alt="Overhead’s expanded notch player showing a sample track, a scrubber, a waveform, and playback controls">
+</p>
+
+## Features
+
+### A player that lives at the top of your screen
+
+Hover over the notch to reveal playback controls, then click to pin it open. The compact notch can show album art and a waveform as music plays. On a display without a physical notch, Overhead uses a centered tab below the menu bar.
+
+**Automatic** mode follows the macOS Now Playing session, including compatible players such as Apple Music, Spotify, Podcasts, and browsers. Play, pause, skip, and scrub from the notch. Use Spotify shuffle, repeat, and Liked Songs or Apple Music Favorites where available. Local audio files can play directly in Overhead.
+
+<p align="center">
+  <img src="overhead-compact.png" width="320" alt="Overhead’s collapsed notch with the cover art and four waveform bars">
+  <br><sub>The compact notch while a track is playing</sub>
+</p>
+
+### Follow the lyrics or fill the screen
+
+The **Listening Display** pairs album art with a clock, playback controls, and synchronized lyrics. Click a lyric line to seek to it. Overhead can look up synced lyrics or load an LRC file you provide. Word highlighting uses detailed timing when available.
+
+<p align="center">
+  <img src="overhead-listening.jpg" width="100%" alt="Overhead’s Listening Display with a large clock, album artwork, player controls, and a highlighted lyric">
+</p>
+
+### Keep the essentials within reach
+
+| Feature | What you can do |
+| --- | --- |
+| **File Shelf** | Drop files into the notch, drag them back out, or send them with AirDrop. |
+| **Calendar & weather** | Glance at upcoming events or swipe to the forecast from the open notch. |
+| **Volume & brightness** | Choose a notch or screen-edge overlay and adjust the level from the overlay. |
+| **Audio tools** | Shape playback with a five-band equalizer, switch audio output, or enable a live waveform. |
+| **Mirror** | Open a compact camera preview with optional Center Stage on supported hardware. |
+
+### On the lock screen and beyond
+
+The optional **Lock Screen Player** puts music controls, artwork, and lyrics around the system clock. Choose which battery, headphone, and weather widgets appear. The bundled **screen saver** offers Artwork & Lyrics, Full-Screen Artwork, and Clock layouts.
+
+<p align="center">
+  <img src="overhead-screensaver.jpg" width="100%" alt="Overhead’s Artwork &amp; Lyrics screen saver preview with a large clock, album artwork, and a highlighted lyric">
+</p>
+
+<sub>Overhead’s Artwork &amp; Lyrics screen saver. Screenshots use sample media from an earlier build.</sub>
+
+## Quick start
+
+1. [Download the development ZIP](https://github.com/happywarrior123/overhead/raw/refs/heads/main/Overhead-0.43.8-Mac-Development.zip) and extract it.
+2. Open **Overhead.app** on an Apple silicon Mac running macOS 15 or later. The bundled build is ad-hoc signed. If macOS blocks the downloaded copy, build it locally using the steps below.
+3. Use the menu bar icon or hover over the notch. Open **Overhead → Settings → General → Setup and permissions** to configure the features you use.
+4. Start a song in your usual player. Overhead defaults to **Automatic** and follows supported Now Playing sessions.
+
+<details>
+<summary><strong>Optional integrations and permissions</strong></summary>
+
+- **Playback.** macOS may ask for Automation access for Spotify or Apple Music controls. Spotify library features use an optional Spotify account connection. See the source README for the developer app and redirect URI setup.
+- **Lyrics.** When a lyrics lookup is enabled, Overhead sends track metadata to LRCLIB. Additional lyric sources can be disabled in **Settings → Media**. Imported LRC files are also supported.
+- **System features.** Media key handling uses Accessibility. The equalizer and live waveform can require System Audio Recording. Calendar, nearby weather, and the Mirror use their corresponding macOS permissions.
+- **Chrome bridge.** Keep the app next to `Overhead Source`, run `Enable Chrome Bridge.command`, and load the included `Browser` folder as an unpacked extension. Select **Browser** in Overhead. The bridge is optional for sites already surfaced to macOS Now Playing.
+- **Compatibility.** Some system features use macOS interfaces that can change between releases. Check **Settings → General → Compatibility** if an integration stops responding.
+
+</details>
+
+## Build from source
+
+The [development ZIP](Overhead-0.43.8-Mac-Development.zip) includes the complete Swift and Objective-C source snapshot, tests, icons, screen saver, Now Playing helper, and Chrome extension.
+
+Install Xcode with a macOS 26 or newer SDK and select it as your active developer directory. Run these commands from the extracted `Overhead` folder.
+
+```sh
+cd "Overhead Source"
+./build.sh
+open ../Overhead.app
+```
+
+The build targets the architecture of the Mac running it. Build locally on an Intel Mac to get an Intel executable. The script uses a local code-signing identity when available and otherwise signs ad-hoc.
+
+Run `./test.sh` from the same directory to build and test a separate app bundle. The source folder’s `README.md` covers build and test options, integrations, and project structure.
+
+## Feedback
+
+[Open an issue](https://github.com/happywarrior123/overhead/issues/new) with your macOS version, Mac model, Overhead version, and steps to reproduce. For display-specific issues, include whether you’re using the built-in display or an external monitor.
