@@ -66,7 +66,11 @@ The optional **Lock Screen Player** puts music controls, artwork, and lyrics aro
   <img src="overhead-screensaver.jpg" width="100%" alt="Overhead’s Artwork &amp; Lyrics screen saver preview with a large clock, album artwork, and a highlighted lyric">
 </p>
 
+<<<<<<< HEAD
 <sub>Overhead’s Artwork &amp; Lyrics screen saver. The demo uses “Flower in a Hurricane” by Justice featuring Tame Impala, SZA, and King Gizzard &amp; the Lizard Wizard. Artwork and lyric lines are illustrative.</sub>
+=======
+<sub>The showcase uses the official “Flower in a Hurricane” single artwork and a short lyric excerpt. Track by Justice featuring Tame Impala, SZA, and King Gizzard &amp; the Lizard Wizard.</sub>
+>>>>>>> 71f712a (Refresh showcase artwork and site previews)
 
 ## Quick start
 
