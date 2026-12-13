@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overhead — your notch, finally useful</title>
+<meta name="claude:search" content="A dark product landing page for Overhead, a Mac app that turns the MacBook notch into a music player. Visitors hover an interactive notch demo that springs open into a player with lyrics, then scroll through features like synced lyrics, a lock screen player, an equalizer and iPhone file relay. Similar to an Apple-style app marketing site.">
+
+<meta name="description" content="Overhead turns the MacBook notch into a live music player, lyrics display, and control center.">
+<style>
+  :root {
+    --bg: #07080a;
+    --panel: #111317;
+    --panel-2: #171a1f;
+    --line: rgba(255,255,255,.08);
+    --text: #f3f4f6;
+    --muted: #9aa0aa;
+    --mint: #6ee7b7;
+    --blue: #3b82f6;
+    --song: #f472b6;
+    --radius: 22px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- Nav ---------- */
+  nav {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: saturate(160%) blur(18px);
+    -webkit-backdrop-filter: saturate(160%) blur(18px);
+    background: rgba(7,8,10,.72);
+    border-bottom: 1px solid var(--line);
+  }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
+  .brand-icon {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(145deg, #1f3a36, #2b2848);
+    display: grid; place-items: center;
+  }
+  .nav-links { display: flex; gap: 28px; font-size: 14px; color: var(--muted); }
+  .nav-links a:hover { color: var(--text); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 18px; border-radius: 999px;
+    font-weight: 600; font-size: 14px;
+    transition: transform .2s, background .2s, box-shadow .2s;
+  }
+  .btn-primary { background: var(--text); color: #000; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 30px rgba(255,255,255,.18); }
+  .btn-ghost { border: 1px solid var(--line); color: var(--text); }
+  .btn-ghost:hover { background: rgba(255,255,255,.06); }
+  @media (max-width: 760px) { .nav-links { display: none; } }
+
+  /* ---------- Hero ---------- */
+  .hero { position: relative; padding: 90px 0 40px; text-align: center; }
+  .hero::before {
+    content: ""; position: absolute; inset: -200px 0 auto 0; height: 700px; z-index: -1;
+    background:
+      radial-gradient(600px 300px at 30% 30%, rgba(110,231,183,.14), transparent 70%),
+      radial-gradient(600px 300px at 70% 25%, rgba(244,114,182,.12), transparent 70%);
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(255,255,255,.03);
+    font-size: 13px; color: var(--muted);
+  }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px var(--mint); }
+  h1 {
+    font-size: clamp(44px, 7vw, 84px); line-height: 1.02; letter-spacing: -.04em;
+    font-weight: 800; margin: 22px 0 18px;
+  }
+  h1 .grad {
+    background: linear-gradient(90deg, var(--mint), #93c5fd 50%, var(--song));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { font-size: 20px; color: var(--muted); max-width: 640px; margin: 0 auto 32px; }
+  .hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .req { margin-top: 14px; font-size: 13px; color: #6b7280; }
+
+  /* ---------- Mac demo ---------- */
+  .stage { margin: 64px auto 0; max-width: 980px; perspective: 1600px; }
+  .screen {
+    position: relative; height: 520px; border-radius: 22px 22px 10px 10px;
+    border: 10px solid #1b1c1f; border-bottom-width: 14px;
+    overflow: hidden;
+    background:
+      radial-gradient(900px 500px at 20% 110%, #ff7a59 0%, transparent 55%),
+      radial-gradient(800px 500px at 90% 100%, #7c3aed 0%, transparent 55%),
+      linear-gradient(180deg, #1e2a4a, #3b2a5a 60%, #6d3b5e);
+    box-shadow: 0 40px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.06);
+  }
+  .menubar {
+    position: absolute; inset: 0 0 auto 0; height: 30px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; font-size: 12.5px; font-weight: 500;
+    background: rgba(0,0,0,.18); backdrop-filter: blur(20px);
+  }
+  .menubar .left, .menubar .right { display: flex; gap: 16px; align-items: center; }
+  .menubar .left b { font-weight: 700; }
+  @media (max-width: 760px) { .menubar .left span:nth-child(n+3), .menubar .right span:nth-child(-n+2) { display: none; } }
+
+  /* the notch */
+  .notch {
+    position: absolute; top: 0; left: 50%;
+    width: 190px; height: 32px;
+    transform: translateX(-50%);
+    background: #000;
+    border-radius: 0 0 14px 14px;
+    cursor: pointer; z-index: 5;
+    overflow: hidden;
+    transition:
+      width .55s cubic-bezier(.34,1.42,.5,1),
+      height .55s cubic-bezier(.34,1.42,.5,1),
+      border-radius .55s cubic-bezier(.34,1.42,.5,1),
+      box-shadow .4s;
+  }
+  .notch.open {
+    width: min(560px, 92%); height: 196px; border-radius: 0 0 34px 34px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.55);
+  }
+  .notch.closing {
+    transition:
+      width .38s cubic-bezier(.4,0,.2,1),
+      height .38s cubic-bezier(.4,0,.2,1),
+      border-radius .38s cubic-bezier(.4,0,.2,1);
+  }
+  /* compact state: tiny art + waveform on each side */
+  .compact {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; transition: opacity .2s;
+  }
+  .notch.open .compact { opacity: 0; }
+  .mini-art { width: 20px; height: 20px; border-radius: 5px; background: var(--art); }
+  .bars { display: flex; gap: 2px; align-items: center; height: 14px; }
+  .bars i { display: block; width: 2.5px; border-radius: 2px; background: var(--song); animation: bounce 1s ease-in-out infinite; }
+  .bars i:nth-child(1){ animation-delay: -.2s } .bars i:nth-child(2){ animation-delay: -.5s }
+  .bars i:nth-child(3){ animation-delay: -.1s } .bars i:nth-child(4){ animation-delay: -.7s }
+  @keyframes bounce { 0%,100% { height: 4px } 50% { height: 14px } }
+  .paused .bars i { animation-play-state: paused; height: 4px; }
+
+  /* expanded player */
+  .player {
+    position: absolute; inset: 0; padding: 40px 28px 20px;
+    opacity: 0; transform: scale(.94); filter: blur(6px);
+    transition: opacity .25s, transform .45s cubic-bezier(.34,1.4,.5,1), filter .3s;
+    pointer-events: none;
+  }
+  .notch.open .player { opacity: 1; transform: none; filter: none; pointer-events: auto; transition-delay: .08s; }
+  .p-top { display: flex; gap: 16px; align-items: center; }
+  .art {
+    width: 64px; height: 64px; border-radius: 14px; flex: none;
+    background: var(--art); box-shadow: 0 8px 24px rgba(244,114,182,.25);
+  }
+  .meta { flex: 1; min-width: 0; text-align: left; }
+  .meta .t { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta .a { color: var(--muted); font-size: 13.5px; }
+  .lyric { margin-top: 4px; font-size: 13px; color: var(--song); font-weight: 600; min-height: 20px; transition: opacity .3s; }
+  .heart { background: none; border: 0; color: var(--song); cursor: pointer; font-size: 20px; }
+  .scrub { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .track { flex: 1; height: 5px; background: rgba(255,255,255,.15); border-radius: 3px; overflow: hidden; }
+  .fill { height: 100%; width: 0; background: #fff; border-radius: 3px; }
+  .controls { display: flex; justify-content: center; gap: 34px; }
+  .controls button { background: none; border: 0; color: #fff; cursor: pointer; opacity: .9; transition: transform .15s; }
+  .controls button:hover { transform: scale(1.12); opacity: 1; }
+  .controls svg { width: 26px; height: 26px; fill: currentColor; }
+
+  /* volume wing */
+  .wing {
+    position: absolute; top: 0; height: 32px; width: 0; background: #000;
+    left: calc(50% + 95px - 14px); border-radius: 0 0 14px 0;
+    display: flex; align-items: center; justify-content: flex-end; padding-right: 12px;
+    overflow: hidden; transition: width .45s cubic-bezier(.34,1.4,.5,1); z-index: 4;
+  }
+  .wing.show { width: 120px; }
+  .wing .lvl { width: 64px; height: 5px; background: rgba(255,255,255,.18); border-radius: 3px; overflow: hidden; }
+  .wing .lvl div { height: 100%; width: 60%; background: #fff; transition: width .2s; }
+
+  .hint {
+    position: absolute; top: 56px; left: 50%; transform: translateX(-50%);
+    font-size: 13px; color: rgba(255,255,255,.75);
+    display: flex; align-items: center; gap: 6px; transition: opacity .3s;
+    pointer-events: none; white-space: nowrap;
+  }
+  .hint::before { content: "↑"; animation: nudge 1.4s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateY(-4px); } }
+  .stage-open .hint { opacity: 0; }
+  .demo-actions { display: flex; justify-content: center; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  .chip {
+    font-size: 13px; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--muted);
+  }
+  .chip:hover { color: var(--text); border-color: rgba(255,255,255,.2); }
+
+  /* ---------- Sections ---------- */
+  section { padding: 110px 0; }
+  .eyebrow { color: var(--mint); font-weight: 600; font-size: 14px; letter-spacing: .02em; text-transform: uppercase; }
+  h2 { font-size: clamp(32px, 4.5vw, 52px); letter-spacing: -.03em; line-height: 1.08; margin: 10px 0 16px; font-weight: 800; }
+  .sub { color: var(--muted); font-size: 18px; max-width: 620px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 50px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 26px; position: relative; overflow: hidden;
+    transition: transform .3s, border-color .3s;
+  }
+  .card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,.16); }
+  .card .ic {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+    background: rgba(255,255,255,.05); margin-bottom: 18px; font-size: 20px;
+  }
+  .card h3 { font-size: 18px; margin-bottom: 6px; letter-spacing: -.01em; }
+  .card p { color: var(--muted); font-size: 14.5px; }
+  .card.wide { grid-column: span 2; }
+  @media (max-width: 600px) { .card.wide { grid-column: auto; } }
+
+  /* sources marquee */
+  .sources { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .src { font-size: 13px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+
+  /* split feature rows */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+  .split + .split { margin-top: 110px; }
+  .split.rev .vis { order: -1; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; gap: 36px; } .split.rev .vis { order: 0; } }
+  .vis {
+    border-radius: 28px; border: 1px solid var(--line); min-height: 360px;
+    position: relative; overflow: hidden; display: grid; place-items: center;
+  }
+  ul.ticks { list-style: none; margin-top: 22px; display: grid; gap: 10px; }
+  ul.ticks li { display: flex; gap: 10px; color: #d1d5db; }
+  ul.ticks li::before { content: "✓"; color: var(--mint); font-weight: 700; }
+
+  /* lock screen visual */
+  .lock {
+    background:
+      radial-gradient(400px 300px at 30% 30%, rgba(244,114,182,.55), transparent 70%),
+      radial-gradient(400px 300px at 80% 80%, rgba(124,58,237,.6), transparent 70%),
+      #1a1026;
+  }
+  .lock-inner { text-align: center; width: 100%; padding: 30px; }
+  .lock-time { font-size: 76px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+  .lock-date { color: rgba(255,255,255,.75); margin-bottom: 18px; }
+  .rings { display: flex; gap: 14px; justify-content: center; margin-bottom: 22px; }
+  .ring { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700;
+    background: conic-gradient(var(--c) calc(var(--p) * 1%), rgba(255,255,255,.15) 0); position: relative; }
+  .ring::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: rgba(20,10,30,.85); }
+  .ring span { position: relative; z-index: 1; }
+  .glass {
+    margin: 0 auto; max-width: 340px; padding: 16px; border-radius: 22px;
+    background: rgba(255,255,255,.12); backdrop-filter: blur(24px);
+    border: 1px solid rgba(255,255,255,.2);
+    display: flex; gap: 12px; align-items: center; text-align: left;
+  }
+  .glass .art { width: 48px; height: 48px; border-radius: 10px; }
+
+  /* lyrics visual */
+  .lyrics-vis { background: linear-gradient(160deg, #0f1f1c, #141226); padding: 40px; }
+  .lyr { font-size: 26px; font-weight: 700; line-height: 1.45; color: rgba(255,255,255,.28); text-align: left; width: 100%; }
+  .lyr div { transition: color .4s, transform .4s; transform-origin: left; }
+  .lyr .on { color: #fff; transform: scale(1.03); }
+
+  /* EQ visual */
+  .eq-vis { background: radial-gradient(500px 300px at 50% 100%, rgba(110,231,183,.18), transparent), #0d0f12; }
+  .eq { display: flex; align-items: flex-end; gap: 4px; height: 200px; width: 85%; }
+  .eq i { flex: 1; border-radius: 3px 3px 0 0; background: linear-gradient(to top, var(--mint), #60a5fa); opacity: .85; height: 20%; transition: height .18s; }
+  .eq-labels { display: flex; justify-content: space-between; width: 85%; margin-top: 12px; color: var(--muted); font-size: 12px; }
+
+  /* Relay */
+  .relay { background: linear-gradient(135deg, #0f172a, #1e1b4b); }
+  .phone {
+    width: 150px; height: 300px; border-radius: 30px; border: 6px solid #222; background: #0b0b0f;
+    position: relative; padding: 30px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start;
+  }
+  .phone .ph { aspect-ratio: 1; border-radius: 6px; background: var(--g); }
+  .fly {
+    position: absolute; width: 36px; height: 36px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--mint), #60a5fa);
+    animation: fly 2.6s cubic-bezier(.5,0,.3,1) infinite;
+  }
+  @keyframes fly {
+    0% { transform: translate(-80px, 40px) scale(.6); opacity: 0; }
+    20% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { transform: translate(140px, -110px) scale(1); opacity: 0; }
+  }
+
+  /* download */
+  .download {
+    text-align: center; border-radius: 36px; padding: 80px 30px;
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(500px 260px at 50% 0%, rgba(110,231,183,.16), transparent 70%),
+      var(--panel);
+  }
+  .download .big-icon {
+    width: 96px; height: 96px; border-radius: 24px; margin: 0 auto 24px;
+    background: linear-gradient(145deg, #1f3a36, #2b2848);
+    display: grid; place-items: center; box-shadow: 0 20px 60px rgba(110,231,183,.2);
+  }
+  .specs { display: flex; gap: 26px; justify-content: center; flex-wrap: wrap; margin-top: 26px; color: var(--muted); font-size: 14px; }
+
+  footer { border-top: 1px solid var(--line); padding: 36px 0 50px; color: #6b7280; font-size: 13px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s, transform .7s cubic-bezier(.2,.7,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="wave" viewBox="0 0 24 24"><path fill="none" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" d="M2 12h3l2-5 2 10 2-14 2 18 2-12 2 6 2-3h3"/></symbol>
+  </defs>
+</svg>
+
+<nav>
+  <div class="wrap">
+    <a href="#" class="brand"><span class="brand-icon"><svg width="18" height="18"><use href="#wave"/></svg></span>Overhead</a>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#lyrics">Lyrics</a>
+      <a href="#lock">Lock Screen</a>
+      <a href="#relay">Relay</a>
+    </div>
+    <a href="#download" class="btn btn-primary">Download</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="pill"><span class="dot"></span>Version 0.26 · Now follows any player</span>
+    <h1>Your notch,<br><span class="grad">finally useful.</span></h1>
+    <p class="lede">Overhead turns the MacBook notch into a live music player, synced lyrics, and a quiet control center that springs open when you need it and disappears when you don't.</p>
+    <div class="hero-cta">
+      <a href="#download" class="btn btn-primary">Download for Mac</a>
+      <a href="#features" class="btn btn-ghost">See what it does</a>
+    </div>
+    <p class="req">Free · macOS 15 or later · Apple silicon</p>
+
+    <!-- Interactive demo -->
+    <div class="stage" id="stage">
+      <div class="screen">
+        <div class="menubar">
+          <div class="left"><span></span><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span></div>
+          <div class="right"><span>⌕</span><span>100%</span><span id="clock">9:41</span></div>
+        </div>
+
+        <div class="notch" id="notch" aria-label="Overhead notch demo">
+          <div class="compact">
+            <div class="mini-art"></div>
+            <div class="bars"><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="player">
+            <div class="p-top">
+              <div class="art"></div>
+              <div class="meta">
+                <div class="t" id="title">Midnight Drive</div>
+                <div class="a" id="artist">Neon Coast</div>
+                <div class="lyric" id="lyric">♪ City lights are falling down</div>
+              </div>
+              <button class="heart" id="heart" aria-label="Like">♡</button>
+            </div>
+            <div class="scrub"><span id="cur">0:00</span><div class="track"><div class="fill" id="fill"></div></div><span id="dur">3:24</span></div>
+            <div class="controls">
+              <button id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+              <button id="play" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="playIcon"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button>
+              <button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <div class="wing" id="wing"><div class="lvl"><div id="lvl"></div></div></div>
+
+        <div class="hint">Hover the notch</div>
+      </div>
+      <div class="demo-actions">
+        <button class="chip" id="pin">Click to pin open</button>
+        <button class="chip" id="vol">Try a volume change</button>
+        <button class="chip" id="skip">Skip track</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Features -->
+<section id="features">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">Everything, right where you look</div>
+      <h2>Built around the notch you already have.</h2>
+      <p class="sub">Overhead measures your MacBook's camera housing and grows the panel out of it, pixel-flush with the top edge. No notch? It sits as a slim tab below the menu bar.</p>
+    </div>
+
+    <div class="grid">
+      <div class="card wide reveal">
+        <div class="ic">🎧</div>
+        <h3>Follows whatever's playing</h3>
+        <p>Automatic mode reads the system's Now Playing session, so title, artwork, progress and controls work for nearly any app. Spotify and Apple Music get extras like shuffle, repeat and hearting songs.</p>
+        <div class="sources">
+          <span class="src">Apple Music</span><span class="src">Spotify</span><span class="src">YouTube</span><span class="src">SoundCloud</span><span class="src">Podcasts</span><span class="src">Tidal</span><span class="src">VLC</span><span class="src">Local files</span>
+        </div>
+      </div>
+      <div class="card reveal">
+        <div class="ic">🌀</div>
+        <h3>Spring-loaded motion</h3>
+        <p>Opens on a spring with a little overshoot, keeps its momentum if you change your mind, and ticks the trackpad as it opens.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ic">🔊</div>
+        <h3>Better volume & brightness</h3>
+        <p>Replace the macOS pop-ups with a wing that grows from the notch, or a Liquid Glass slider at the screen edge you can drag.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ic">🌤️</div>
+        <h3>Weather in a swipe</h3>
+        <p>Swipe sideways over the open notch for current conditions and the next five hours.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ic">🔋</div>
+        <h3>Battery & AirPods</h3>
+        <p>Charger and accessory notices, with model-specific glyphs for recognized AirPods.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ic">🎚️</div>
+        <h3>Per-app equalizer</h3>
+        <p>Five bands drawn over a live waveform of the music. Gains are remembered for each source.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ic">🖼️</div>
+        <h3>Listening display</h3>
+        <p>A full glass view with big artwork, a clock and synced lyrics. Assign a looping video to any album.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ic">🌙</div>
+        <h3>Focus aware</h3>
+        <p>Choose exactly which overlays still appear while a Focus is on.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Lyrics -->
+<section id="lyrics" style="padding-top:0">
+  <div class="wrap">
+    <div class="split reveal">
+      <div>
+        <div class="eyebrow">Synced lyrics</div>
+        <h2>Sing along without switching apps.</h2>
+        <p class="sub">Overhead finds timed lyrics for the song you're playing and highlights each line as it's sung, in the notch, the listening display, and the screen saver.</p>
+        <ul class="ticks">
+          <li>Click any line to jump to it</li>
+          <li>Import LRC files, including word-by-word timing</li>
+          <li>Adjust the sync offset if a song runs early or late</li>
+        </ul>
+      </div>
+      <div class="vis lyrics-vis">
+        <div class="lyr" id="lyr">
+          <div>Engine humming low</div>
+          <div>Through the empty avenue</div>
+          <div>City lights are falling down</div>
+          <div>Like they know I'm missing you</div>
+          <div>Keep the windows open wide</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="split rev reveal" id="lock">
+      <div>
+        <div class="eyebrow">Lock screen</div>
+        <h2>Your music, even when the Mac is locked.</h2>
+        <p class="sub">A glass player card and ring widgets sit around the macOS clock. Tap the artwork to expand it into a tall portrait card with lyrics alongside.</p>
+        <ul class="ticks">
+          <li>Battery, headphones and weather rings</li>
+          <li>Song Colors background washes in the cover's palette</li>
+          <li>Never steals focus from the password field</li>
+        </ul>
+      </div>
+      <div class="vis lock">
+        <div class="lock-inner">
+          <div class="lock-date">Wednesday, December 9</div>
+          <div class="lock-time">9:41</div>
+          <div class="rings" style="margin-top:18px">
+            <div class="ring" style="--p:82;--c:#6ee7b7"><span>82</span></div>
+            <div class="ring" style="--p:64;--c:#93c5fd"><span>64</span></div>
+            <div class="ring" style="--p:45;--c:#fbbf24"><span>12°</span></div>
+          </div>
+          <div class="glass">
+            <div class="art"></div>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:700">Midnight Drive</div>
+              <div style="color:rgba(255,255,255,.7);font-size:13px">Neon Coast</div>
+              <div class="track" style="margin-top:8px;height:4px"><div class="fill" style="width:42%"></div></div>
+            </div>
+            <div style="font-size:22px">⏸</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="split reveal">
+      <div>
+        <div class="eyebrow">Sound</div>
+        <h2>Shape the sound of any app.</h2>
+        <p class="sub">Sub, Low, Mid, Presence and Air, laid over a glowing live spectrum of what's playing. Drag a handle and hear it immediately.</p>
+      </div>
+      <div class="vis eq-vis">
+        <div style="width:100%;display:flex;flex-direction:column;align-items:center">
+          <div class="eq" id="eq"></div>
+          <div class="eq-labels"><span>Sub</span><span>Low</span><span>Mid</span><span>Presence</span><span>Air</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="split rev reveal" id="relay">
+      <div>
+        <div class="eyebrow">Overhead Relay for iPhone</div>
+        <h2>Toss photos from your phone to your Mac.</h2>
+        <p class="sub">Pick up to 20 photos or videos and swipe them to your Mac over an encrypted nearby connection. They land in Overhead Inbox with a little portal effect. Send clipboard text and links too.</p>
+      </div>
+      <div class="vis relay">
+        <div class="phone">
+          <div class="ph" style="--g:linear-gradient(135deg,#f472b6,#7c3aed)"></div>
+          <div class="ph" style="--g:linear-gradient(135deg,#fbbf24,#f97316)"></div>
+          <div class="ph" style="--g:linear-gradient(135deg,#6ee7b7,#3b82f6)"></div>
+          <div class="ph" style="--g:linear-gradient(135deg,#93c5fd,#1e3a8a)"></div>
+          <div class="ph" style="--g:linear-gradient(135deg,#fca5a5,#be123c)"></div>
+          <div class="ph" style="--g:linear-gradient(135deg,#a7f3d0,#065f46)"></div>
+        </div>
+        <div class="fly"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Download -->
+<section id="download" style="padding-top:20px">
+  <div class="wrap">
+    <div class="download reveal">
+      <div class="big-icon"><svg width="54" height="54"><use href="#wave"/></svg></div>
+      <h2>Look up. It's all there.</h2>
+      <p class="sub" style="margin:0 auto 30px">Download Overhead, click the icon in your menu bar, and follow the guided setup.</p>
+      <a href="#" class="btn btn-primary" style="padding:14px 26px;font-size:16px">Download Overhead for Mac</a>
+      <div class="specs"><span>macOS 15 or later</span><span>Apple silicon</span><span>Relay needs iOS 17+</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Overhead</span>
+    <span>Made for the notch.</span>
+  </div>
+</footer>
+
+<script>
+  // ---------- notch demo ----------
+  const notch = document.getElementById('notch');
+  const stage = document.getElementById('stage');
+  let pinned = false, closeTimer;
+
+  function openNotch() {
+    clearTimeout(closeTimer);
+    notch.classList.remove('closing');
+    notch.classList.add('open');
+    stage.classList.add('stage-open');
+  }
+  function closeNotch() {
+    if (pinned) return;
+    notch.classList.add('closing');
+    notch.classList.remove('open');
+    stage.classList.remove('stage-open');
+  }
+  notch.addEventListener('mouseenter', openNotch);
+  notch.addEventListener('mouseleave', () => { closeTimer = setTimeout(closeNotch, 250); });
+  notch.addEventListener('click', e => {
+    if (e.target.closest('button')) return;
+    pinned = !pinned;
+    pinned ? openNotch() : closeNotch();
+    pinBtn.textContent = pinned ? 'Unpin' : 'Click to pin open';
+  });
+  const pinBtn = document.getElementById('pin');
+  pinBtn.onclick = () => { pinned = !pinned; pinned ? openNotch() : closeNotch(); pinBtn.textContent = pinned ? 'Unpin' : 'Click to pin open'; };
+
+  // tracks
+  const tracks = [
+    { t: 'Midnight Drive', a: 'Neon Coast', d: 204, art: 'linear-gradient(135deg,#f472b6,#7c3aed)', c: '#f472b6',
+      lyrics: ['City lights are falling down', 'Like they know I’m missing you', 'Keep the windows open wide'] },
+    { t: 'Golden Hour Static', a: 'Paper Harbors', d: 187, art: 'linear-gradient(135deg,#fbbf24,#f97316)', c: '#fbbf24',
+      lyrics: ['Turn the dial till it hums', 'Every song sounds like the sun', 'Hold the light a little longer'] },
+    { t: 'Low Tide', a: 'Mira Vale', d: 231, art: 'linear-gradient(135deg,#6ee7b7,#3b82f6)', c: '#6ee7b7',
+      lyrics: ['Salt on the window', 'We were waves before we knew', 'Let the water carry you'] },
+  ];
+  let ti = 0, pos = 42, playing = true, liked = false;
+  const $ = id => document.getElementById(id);
+  const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+  function loadTrack() {
+    const tr = tracks[ti];
+    $('title').textContent = tr.t; $('artist').textContent = tr.a; $('dur').textContent = fmt(tr.d);
+    document.documentElement.style.setProperty('--art', tr.art);
+    document.documentElement.style.setProperty('--song', tr.c);
+    liked = false; $('heart').textContent = '♡';
+  }
+  function tick() {
+    const tr = tracks[ti];
+    if (playing) { pos += .25; if (pos >= tr.d) { next(); return; } }
+    $('cur').textContent = fmt(pos);
+    $('fill').style.width = (pos / tr.d * 100) + '%';
+    const line = tr.lyrics[Math.floor(pos / 4) % tr.lyrics.length];
+    if ($('lyric').dataset.l !== line) { $('lyric').dataset.l = line; $('lyric').textContent = '♪ ' + line; }
+  }
+  function next() { ti = (ti + 1) % tracks.length; pos = 0; loadTrack(); }
+  function prev() { if (pos > 3) pos = 0; else { ti = (ti + tracks.length - 1) % tracks.length; pos = 0; loadTrack(); } }
+  $('next').onclick = next; $('prev').onclick = prev;
+  $('skip').onclick = () => { openNotch(); next(); closeTimer = setTimeout(closeNotch, 1800); };
+  $('play').onclick = () => {
+    playing = !playing;
+    notch.classList.toggle('paused', !playing);
+    $('playIcon').innerHTML = playing ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>' : '<path d="M7 5v14l12-7z"/>';
+  };
+  $('heart').onclick = () => { liked = !liked; $('heart').textContent = liked ? '♥' : '♡'; };
+  loadTrack(); setInterval(tick, 250);
+
+  // volume wing
+  let wingTimer, level = 60;
+  $('vol').onclick = () => {
+    const wing = $('wing');
+    wing.classList.add('show');
+    level = level >= 90 ? 30 : level + 15;
+    setTimeout(() => $('lvl').style.width = level + '%', 120);
+    clearTimeout(wingTimer);
+    wingTimer = setTimeout(() => wing.classList.remove('show'), 1600);
+  };
+
+  // clock
+  function setClock() {
+    const d = new Date();
+    $('clock').textContent = d.toLocaleDateString(undefined, { weekday: 'short' }) + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+  setClock(); setInterval(setClock, 30000);
+
+  // lyrics showcase
+  const lyrLines = [...document.querySelectorAll('#lyr div')];
+  let li = 0;
+  setInterval(() => { lyrLines.forEach((l, i) => l.classList.toggle('on', i === li)); li = (li + 1) % lyrLines.length; }, 1600);
+
+  // EQ bars
+  const eq = $('eq');
+  const N = 40;
+  for (let i = 0; i < N; i++) eq.appendChild(document.createElement('i'));
+  const bars = [...eq.children];
+  let t = 0;
+  setInterval(() => {
+    t += .18;
+    bars.forEach((b, i) => {
+      const x = i / N;
+      const base = 70 - 45 * x + 18 * Math.sin(x * 9 + t) + 10 * Math.sin(x * 23 - t * 1.7);
+      b.style.height = Math.max(6, Math.min(100, base + Math.random() * 12)) + '%';
+    });
+  }, 120);
+
+  // scroll reveal
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
