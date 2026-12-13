@@ -812,7 +812,7 @@ extension Delegate {
         return true
     }
     if let i = CommandLine.arguments.firstIndex(of:"--site-render"),CommandLine.arguments.indices.contains(i+2) {
-        // Website screenshots: the screen saver and the listening display with a given cover.
+        // Website screenshots: the screen saver, the listening display and the lock screen with a given cover.
         isRunningUITest = true
         let folder = URL(fileURLWithPath:CommandLine.arguments[i+1])
         guard let cover = NSImage(contentsOfFile:CommandLine.arguments[i+2]) else {exit(97)}
@@ -843,6 +843,14 @@ extension Delegate {
         DispatchQueue.main.asyncAfter(deadline:.now()+1.0) {
             host.layoutSubtreeIfNeeded()
             png(host,"site-listening.png")
+            // The expanded lock screen player with lyrics on, over the frosted cover, without the
+            // widget row (it would show this Mac's own weather and battery).
+            UserDefaults.standard.set(false,forKey:LockScreenPrefs.widgets)
+            UserDefaults.standard.set("Wallpaper",forKey:LockScreenPrefs.backdrop)
+            if let lock = LockScreenPlayer.preview(desk:self.m,layout:.lyrics,backdrop:false),
+               let tiff = lock.tiffRepresentation,let rep = NSBitmapImageRep(data:tiff) {
+                try? rep.representation(using:.png,properties:[:])?.write(to:folder.appendingPathComponent("site-lock.png"))
+            }
             _ = saverWindow; _ = stageWindow
             exit(0)
         }
