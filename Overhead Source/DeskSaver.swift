@@ -1,0 +1,97 @@
+import SwiftUI
+import Intents
+import UniformTypeIdentifiers
+import CoreImage
+import CoreLocation
+import Combine
+import CoreAudio
+import MediaPlayer
+
+/// The screen saver's snapshot of what's playing, and keeping the Mac awake while music plays.
+extension Desk {
+    func makeSaverThumbnail(_ image: NSImage) -> Data? {
+        guard image.size.width > 0,image.size.height > 0 else {return nil}
+        for side in [224,160,112] {
+            guard let bitmap = NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:side,pixelsHigh:side,bitsPerSample:8,
+                                                 samplesPerPixel:4,hasAlpha:true,isPlanar:false,colorSpaceName:.deviceRGB,
+                                                 bytesPerRow:0,bitsPerPixel:0),
+                  let context = NSGraphicsContext(bitmapImageRep:bitmap) else {continue}
+            let size = CGFloat(side)
+            let scale = max(size/image.size.width,size/image.size.height)
+            let width = image.size.width*scale,height = image.size.height*scale
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = context
+            image.draw(in:NSRect(x:(size-width)/2,y:(size-height)/2,width:width,height:height))
+            NSGraphicsContext.restoreGraphicsState()
+            for quality in [0.53,0.36,0.22] {
+                if let data = bitmap.representation(using:.jpeg,properties:[.compressionFactor:quality]),data.count < 8000 {
+                    return data
+                }
+            }
+        }
+        return nil
+    }
+
+    func saverSnapshot(includeMedia: Bool,layout override: SaverLayout? = nil) -> [String:Any] {
+        let defaults = UserDefaults.standard
+        let layout = override ?? SaverLayout(rawValue:defaults.string(forKey:"saverLayout") ?? "") ?? .artworkAndLyrics
+        let status = includeMedia && saverWidgets ?
+            [power,weather,showFocusWidget ? "Focus on" : ""].filter{!$0.isEmpty}.joined(separator:" · ") : ""
+        let cardPosition = defaults.double(forKey:"stageCardPosition")
+        var data: [String:Any] = [
+            "title":"","artist":"","line":"","status":String(status.prefix(240)),
+            "layout":layout.rawValue,
+            "glassCard":defaults.object(forKey:"stageGlassCard") as? Bool ?? true,
+            "clearGlass":defaults.string(forKey:"stageGlassStyle") == "Clear",
+            "cardPosition":cardPosition.isFinite ? max(-60,min(60,cardPosition)) : 0,
+            "depth":defaults.bool(forKey:"stageDepth"),
+            "blur":defaults.object(forKey:"backgroundBlur") as? Bool ?? true
+        ]
+        guard includeMedia,layout != .clock,!track.title.isEmpty else {return data}
+        data["title"] = String(track.title.prefix(240))
+        data["artist"] = String(track.artist.prefix(240))
+        if let saverArt {data["artwork"] = saverArt}
+        data["motion"] = (defaults.object(forKey:"saverArtworkMotion") as? Bool ?? true) &&
+            !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let position = playbackPosition
+        let lyricTime = max(0,position+lyricOffset)
+        if lyrics {
+            data["line"] = String(lyric(at:lyricTime).prefix(190))
+            let highlightWords = defaults.object(forKey:"syllableTiming") as? Bool ?? true
+            let reading = readingLyrics(at:lyricTime)
+            data["lyricContext"] = reading.map { item -> [String:Any] in
+                let next = reading.first {$0.offset == item.offset + 1}?.line.at
+                let words = lyricWords(item.line.words,start:item.line.at,next:next,timed:item.line.syllables)
+                let line = item.line.words
+                var row: [String:Any] = ["text":String(line.prefix(190)),"offset":item.offset,"at":item.line.at]
+                if highlightWords, (0...1).contains(item.offset), !words.isEmpty, words.count <= 30, line.utf16.count <= 190 {
+                    row["words"] = words.map {[$0.time,$0.text] as [Any]}
+                }
+                return row
+            }
+        }
+        if track.duration.isFinite,track.duration > 0 {
+            data["position"] = position
+            data["lyricPosition"] = lyricTime
+            data["duration"] = track.duration
+            data["playing"] = track.playing
+        }
+        return data
+    }
+
+    func broadcastSaver() {
+        let data = saverSnapshot(includeMedia:saverSharing)
+        DistributedNotificationCenter.default().postNotificationName(Notification.Name("local.finch.saver.track"),object:nil,userInfo:data,deliverImmediately:true)
+    }
+
+    func syncAwake() {
+        let now = ProcessInfo.processInfo.systemUptime
+        let shouldHold = awakeWindow.shouldHold(playing:awake && track.playing,limit:awakeLimit,at:now)
+        if shouldHold && activity == nil {
+            activity = ProcessInfo.processInfo.beginActivity(options:.idleDisplaySleepDisabled,reason:"Overhead music display")
+        } else if !shouldHold,let activity {
+            ProcessInfo.processInfo.endActivity(activity)
+            self.activity = nil
+        }
+    }
+}

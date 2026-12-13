@@ -1,0 +1,13 @@
+# macOS
+.DS_Store
+
+# Build output (build.sh writes the app next to this folder, but just in case)
+*.app/
+*.o
+*.dylib
+build/
+
+# Xcode per-user state
+xcuserdata/
+*.xcuserstate
+DerivedData/

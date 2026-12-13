@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>Overhead</string>
+	<key>CFBundleIconFile</key>
+	<string>Overhead</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.finch.desktop</string>
+	<key>CFBundleName</key>
+	<string>Overhead</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.43.8</string>
+	<key>CFBundleVersion</key>
+	<string>0.43.8</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Overhead reads the current song and controls playback in Spotify.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Measure sound levels for Live Waveform and apply the equalizer to the app you select.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Show when your AirPods switch between Noise Cancellation, Transparency and Adaptive.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Overhead shows your upcoming events in the notch. It only reads your calendars.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Overhead shows your upcoming events in the notch. It only reads your calendars.</string>
+	<key>NSCameraReactionEffectGesturesEnabledDefault</key>
+	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>Overhead shows a small live camera mirror in the notch when you press the camera button. Nothing is recorded or saved.</string>
+	<key>NSFocusStatusUsageDescription</key>
+	<string>Show whether Focus is active in the desk panel.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Use your location to show a local Open-Meteo forecast when you request it.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Use your location to show a local Open-Meteo forecast when you request it.</string>
+</dict>
+</plist>
