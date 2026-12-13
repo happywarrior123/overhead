@@ -11,6 +11,10 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version:"0.44.2",date:"December 13, 2026",notes:[
+            "The screen saver shows a sharp album cover instead of a small, blocky one, especially in Full-Screen Artwork.",
+            "The installed screen saver now updates with Overhead.",
+        ]),
         Entry(version:"0.44.1",date:"December 13, 2026",notes:[
             "A changelog in Settings → About shows what's new in each version.",
         ]),

@@ -559,6 +559,23 @@ private func selfTest() -> Never {
     precondition(PlayerShortcut.shuffle.isAvailable(for:sessionSpotify) && PlayerShortcut.repeatTrack.isAvailable(for:sessionSpotify))
     precondition(PlayerShortcut.heart.isAvailable(for:Track(title:"Song",source:"Music",app:"com.apple.Music")))
     precondition(!PlayerShortcut.heart.isAvailable(for:Track(title:"Video",source:"Chrome",app:"com.google.Chrome")))
+    // An installed screen saver is replaced when it differs from the app's, and never installed fresh.
+    do {
+        let files = FileManager.default
+        let dir = files.temporaryDirectory.appendingPathComponent("saver-install-\(ProcessInfo.processInfo.processIdentifier)")
+        defer {try? files.removeItem(at:dir)}
+        let bundled = dir.appendingPathComponent("app/Overhead.saver"),installed = dir.appendingPathComponent("lib/Overhead.saver")
+        let binary = "Contents/MacOS/OverheadSaver"
+        try? files.createDirectory(at:bundled.appendingPathComponent("Contents/MacOS"),withIntermediateDirectories:true)
+        try? Data("new".utf8).write(to:bundled.appendingPathComponent(binary))
+        precondition(!ScreenSaverInstall.refresh(bundled:bundled,installed:installed))
+        precondition(!files.fileExists(atPath:installed.path),"The screen saver was installed without being chosen")
+        try? files.createDirectory(at:installed.appendingPathComponent("Contents/MacOS"),withIntermediateDirectories:true)
+        try? Data("old".utf8).write(to:installed.appendingPathComponent(binary))
+        precondition(ScreenSaverInstall.refresh(bundled:bundled,installed:installed))
+        precondition(files.contents(atPath:installed.appendingPathComponent(binary).path) == Data("new".utf8))
+        precondition(!ScreenSaverInstall.refresh(bundled:bundled,installed:installed))
+    }
     // The changelog in Settings → About starts with this version (add an entry with every release).
     let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     precondition(Changelog.entries.first?.version == version,"Changelog.swift has no entry for \(version)")
@@ -625,7 +642,7 @@ private func nowPlayingProbe() -> Never {
 /// Launch tests that start the full app (with test hooks) instead of exiting early.
 var isLaunchTest: Bool {
     ["--ui-test","--settings-preview","--lock-screen-test","--live-lock-test","--lock-input-test",
-     "--lyrics-flow-test","--open-app-test","--notch-pages-test","--player-switch-test","--crossfade-test","--changelog-render"].contains {CommandLine.arguments.contains($0)}
+     "--lyrics-flow-test","--open-app-test","--notch-pages-test","--player-switch-test","--crossfade-test","--changelog-render","--saver-render"].contains {CommandLine.arguments.contains($0)}
 }
 #endif
 

@@ -32,7 +32,31 @@ extension Desk {
         return nil
     }
 
-    func saverSnapshot(includeMedia: Bool,layout override: SaverLayout? = nil) -> [String:Any] {
+    /// A cover sharp enough for a full screen: up to 720 px, JPEG under 300 KB.
+    func makeSaverCover(_ image: NSImage) -> Data? {
+        guard let cg = image.cgImage(forProposedRect:nil,context:nil,hints:nil),cg.width > 0,cg.height > 0 else {return nil}
+        let side = min(720,max(cg.width,cg.height))
+        guard let bitmap = NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:side,pixelsHigh:side,bitsPerSample:8,
+                                             samplesPerPixel:4,hasAlpha:true,isPlanar:false,colorSpaceName:.deviceRGB,
+                                             bytesPerRow:0,bitsPerPixel:0),
+              let context = NSGraphicsContext(bitmapImageRep:bitmap) else {return nil}
+        let size = CGFloat(side)
+        let scale = max(size/CGFloat(cg.width),size/CGFloat(cg.height))
+        let width = CGFloat(cg.width)*scale,height = CGFloat(cg.height)*scale
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        context.imageInterpolation = .high
+        context.cgContext.draw(cg,in:CGRect(x:(size-width)/2,y:(size-height)/2,width:width,height:height))
+        NSGraphicsContext.restoreGraphicsState()
+        for quality in [0.82,0.66,0.5] {
+            if let data = bitmap.representation(using:.jpeg,properties:[.compressionFactor:quality]),data.count < 300_000 {
+                return data
+            }
+        }
+        return nil
+    }
+
+    func saverSnapshot(includeMedia: Bool,layout override: SaverLayout? = nil,artwork includeArtwork: Bool = true) -> [String:Any] {
         let defaults = UserDefaults.standard
         let layout = override ?? SaverLayout(rawValue:defaults.string(forKey:"saverLayout") ?? "") ?? .artworkAndLyrics
         let status = includeMedia && saverWidgets ?
@@ -50,7 +74,8 @@ extension Desk {
         guard includeMedia,layout != .clock,!track.title.isEmpty else {return data}
         data["title"] = String(track.title.prefix(240))
         data["artist"] = String(track.artist.prefix(240))
-        if let saverArt {data["artwork"] = saverArt}
+        data["artworkID"] = saverCoverID
+        if includeArtwork,let saverCover {data["artwork"] = saverCover}
         data["motion"] = (defaults.object(forKey:"saverArtworkMotion") as? Bool ?? true) &&
             !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let position = playbackPosition
@@ -80,7 +105,12 @@ extension Desk {
     }
 
     func broadcastSaver() {
-        let data = saverSnapshot(includeMedia:saverSharing)
+        // The cover goes out when it changes and every 3 seconds (for a screen saver that just started);
+        // in between the saver keeps the cover it has for the same artworkID.
+        let now = ProcessInfo.processInfo.systemUptime
+        let sendCover = saverCoverSent.id != saverCoverID || now - saverCoverSent.at >= 3
+        if sendCover {saverCoverSent = (saverCoverID,now)}
+        let data = saverSnapshot(includeMedia:saverSharing,artwork:sendCover)
         DistributedNotificationCenter.default().postNotificationName(Notification.Name("local.finch.saver.track"),object:nil,userInfo:data,deliverImmediately:true)
     }
 
@@ -92,6 +122,35 @@ extension Desk {
         } else if !shouldHold,let activity {
             ProcessInfo.processInfo.endActivity(activity)
             self.activity = nil
+        }
+    }
+}
+
+/// macOS runs the copy of Overhead.saver in ~/Library/Screen Savers, which doesn't update with the app.
+/// When that copy exists and differs from the one inside Overhead, it's replaced (never installed fresh,
+/// so picking the screen saver stays your choice).
+enum ScreenSaverInstall {
+    static var installed: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Screen Savers/Overhead.saver")
+    }
+
+    @discardableResult
+    static func refresh(bundled: URL? = Bundle.main.url(forResource:"Overhead",withExtension:"saver"),
+                        installed: URL = installed) -> Bool {
+        let files = FileManager.default
+        guard let bundled,files.fileExists(atPath:installed.path) else {return false}
+        let binary = "Contents/MacOS/OverheadSaver"
+        if let new = files.contents(atPath:bundled.appendingPathComponent(binary).path),
+           new == files.contents(atPath:installed.appendingPathComponent(binary).path) {return false}
+        let staging = installed.deletingLastPathComponent().appendingPathComponent(".Overhead.saver.new")
+        try? files.removeItem(at:staging)
+        do {
+            try files.copyItem(at:bundled,to:staging)
+            _ = try files.replaceItemAt(installed,withItemAt:staging)
+            return true
+        } catch {
+            try? files.removeItem(at:staging)
+            return false
         }
     }
 }

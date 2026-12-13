@@ -71,6 +71,9 @@ final class Delegate: NSObject, NSApplicationDelegate {
         // Web responses (weather, lyrics, artwork) are cached in a small space: 2 MB in memory and
         // 10 MB on disk. The default let the disk cache grow without a set limit.
         URLCache.shared = URLCache(memoryCapacity:2_000_000,diskCapacity:10_000_000,directory:nil)
+        if Bundle.main.bundleIdentifier == "local.finch.desktop" {
+            DispatchQueue.global(qos:.utility).async {ScreenSaverInstall.refresh()}
+        }
         let defaults = UserDefaults.standard
         if defaults.string(forKey:"leftPlayerButton") == PlayerShortcut.previous.rawValue {
             defaults.set(PlayerShortcut.shuffle.rawValue,forKey:"leftPlayerButton")

@@ -10,6 +10,7 @@ static NSString * const TrackNotification = @"local.finch.saver.track";
 @property(strong) NSImage *artwork;
 @property(strong) NSImage *backgroundArt;
 @property(strong) NSData *artworkData;
+@property(strong) NSNumber *artworkID;
 @property(copy) NSArray<NSDictionary *> *lyrics;
 @property NSTimeInterval receivedAt;
 @property BOOL drewLiveSnapshot;
@@ -45,6 +46,7 @@ static NSBezierPath *RoundedPath(NSRect rect, CGFloat radius) {
 
 static void DrawArtwork(NSImage *image, NSRect area, CGFloat opacity) {
     if (!image || image.size.width <= 0 || image.size.height <= 0) return;
+    NSGraphicsContext.currentContext.imageInterpolation = NSImageInterpolationHigh;
     CGFloat scale = MAX(NSWidth(area)/image.size.width,NSHeight(area)/image.size.height);
     NSSize size = NSMakeSize(image.size.width*scale,image.size.height*scale);
     NSRect destination = NSMakeRect(NSMidX(area)-size.width/2,NSMidY(area)-size.height/2,size.width,size.height);
@@ -56,7 +58,7 @@ static NSImage *DecodeArtwork(NSData *data, BOOL blurred) {
     CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)data,NULL);
     if (!source) return nil;
     NSDictionary *options = @{(__bridge NSString *)kCGImageSourceCreateThumbnailFromImageAlways:@YES,
-                              (__bridge NSString *)kCGImageSourceThumbnailMaxPixelSize:@320,
+                              (__bridge NSString *)kCGImageSourceThumbnailMaxPixelSize:blurred ? @320 : @1024,
                               (__bridge NSString *)kCGImageSourceCreateThumbnailWithTransform:@YES};
     CGImageRef image = CGImageSourceCreateThumbnailAtIndex(source,0,(__bridge CFDictionaryRef)options);
     CFRelease(source);
@@ -205,8 +207,12 @@ static void DrawCreditCard(NSDictionary *track, NSDictionary *line, NSRect card,
         if (![snapshot[key] isKindOfClass:NSString.class] || [snapshot[key] length] > 2048) return;
     }
     id art = snapshot[@"artwork"];
-    if (![art isKindOfClass:NSData.class] || [art length] > 8000) art = nil;
-    if (art != self.artworkData && ![art isEqualToData:self.artworkData]) {
+    if (![art isKindOfClass:NSData.class] || [art length] > 400000) art = nil;
+    id artID = [snapshot[@"artworkID"] isKindOfClass:NSNumber.class] ? snapshot[@"artworkID"] : nil;
+    // The app sends the cover only now and then; between sends the same artworkID keeps the cover drawn.
+    BOOL sameCover = !art && artID && [artID isEqual:self.artworkID];
+    self.artworkID = artID;
+    if (!sameCover && art != self.artworkData && ![art isEqualToData:self.artworkData]) {
         self.artworkData = art;
         self.artwork = art ? DecodeArtwork(art,NO) : nil;
         self.backgroundArt = art ? DecodeArtwork(art,YES) : nil;

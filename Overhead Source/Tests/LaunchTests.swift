@@ -738,6 +738,39 @@ extension Delegate {
         print("Changelog rendered: \(Changelog.entries.count) versions, latest \(Changelog.entries[0].version)")
         exit(0)
     }
+    if let i = CommandLine.arguments.firstIndex(of:"--saver-render"),CommandLine.arguments.indices.contains(i+1) {
+        // Renders the screen saver's three layouts at this Mac's screen size with a sample song,
+        // a detailed sample cover and lyrics, to PNGs in the given folder.
+        isRunningUITest = true
+        let folder = URL(fileURLWithPath:CommandLine.arguments[i+1])
+        let screen = NSScreen.screens.first?.frame.size ?? NSSize(width:1470,height:956)
+        m.track = Track(title:"Evening Session",artist:"Sample artist",album:"Sample album",source:"Spotify",
+                        position:41,duration:149,playing:true)
+        m.lyrics = true
+        m.sampleLyricsForUITest()
+        m.artwork = NSImage(size:NSSize(width:600,height:600),flipped:false) { rect in
+            NSGradient(colors:[NSColor(red:0.95,green:0.45,blue:0.25,alpha:1),NSColor(red:0.55,green:0.15,blue:0.55,alpha:1),
+                               NSColor(red:0.10,green:0.20,blue:0.45,alpha:1)])?.draw(in:rect,angle:-60)
+            NSColor(white:1,alpha:0.85).setFill()
+            NSBezierPath(ovalIn:NSRect(x:330,y:330,width:170,height:170)).fill()
+            NSColor(white:0,alpha:0.55).setFill()
+            NSBezierPath(rect:NSRect(x:0,y:0,width:600,height:150)).fill()
+            return true
+        }
+        guard let url = Bundle.main.url(forResource:"Overhead",withExtension:"saver"),
+              let saver = OverheadCreateSaverPreview(url,NSRect(origin:.zero,size:screen)) else {exit(94)}
+        let window = NSWindow(contentRect:NSRect(origin:.zero,size:screen),styleMask:[.borderless],backing:.buffered,defer:false)
+        window.contentView = saver
+        for layout in SaverLayout.allCases {
+            OverheadUpdateSaverPreview(saver,m.saverSnapshot(includeMedia:true,layout:layout))
+            saver.layoutSubtreeIfNeeded()
+            guard let bitmap = saver.bitmapImageRepForCachingDisplay(in:saver.bounds) else {exit(95)}
+            saver.cacheDisplay(in:saver.bounds,to:bitmap)
+            do {try bitmap.representation(using:.png,properties:[:])?.write(to:folder.appendingPathComponent("saver-\(layout.rawValue).png"))} catch {exit(96)}
+        }
+        print("Screen saver rendered at \(Int(screen.width))×\(Int(screen.height)) in \(SaverLayout.allCases.count) layouts")
+        exit(0)
+    }
     if CommandLine.arguments.contains("--settings-preview") {
         isRunningUITest = true
         status.isVisible = false

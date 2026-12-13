@@ -236,6 +236,8 @@ final class Desk: ObservableObject {
     @Published var artwork: NSImage? {
         didSet {
             saverArt = artwork.flatMap(makeSaverThumbnail)
+            saverCover = artwork.flatMap(makeSaverCover)
+            saverCoverID += 1
             songColor = saverArt.flatMap { data in
                 guard let input = CIImage(data:data),
                       let filter = CIFilter(name:"CIAreaAverage",parameters:[kCIInputImageKey:input,kCIInputExtentKey:CIVector(cgRect:input.extent)]),
@@ -251,6 +253,10 @@ final class Desk: ObservableObject {
     lazy var colorContext = CIContext(options:[.cacheIntermediates:false])
     var songColor: Color?
     var saverArt: Data?
+    /// The sharp cover the screen saver draws (up to 720 px), sent when it changes and every few seconds.
+    var saverCover: Data?
+    var saverCoverID = 0
+    var saverCoverSent = (id:-1,at:TimeInterval(0))
     var readingLyrics: [(line: Line, offset: Int)] { readingLyrics(at:lyricPosition) }
     var hasTimedLyrics: Bool { lyrics && !lines.isEmpty }
     /// The lock screen's lyrics layout: timed lyrics showing, or being found for a new song.
