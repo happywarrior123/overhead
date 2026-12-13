@@ -1,0 +1,6 @@
+{
+  "version": "0.15.3",
+  "build": 22,
+  "download": "Overhead-Mac.zip",
+  "notes": "Applies glass, card position, depth, and background blur to the screen saver and improves weather location retry handling."
+}

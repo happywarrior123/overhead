@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/happywarrior123/overhead/raw/refs/heads/main/Overhead-0.43.8-Mac-Development.zip"><strong>↓ Download for Mac</strong></a>
+  <a href="https://github.com/happywarrior123/overhead/releases/download/v0.43.8/Overhead-0.43.8-Mac-arm64.zip"><strong>↓ Download for Mac</strong></a>
   &nbsp;·&nbsp;
   <a href="#features">Explore features</a>
   &nbsp;·&nbsp;
@@ -68,7 +68,7 @@ The optional **Lock Screen Player** puts music controls, artwork, and lyrics aro
 
 ## Quick start
 
-1. [Download the development ZIP](https://github.com/happywarrior123/overhead/raw/refs/heads/main/Overhead-0.43.8-Mac-Development.zip) and extract it.
+1. [Download the Mac app ZIP](https://github.com/happywarrior123/overhead/releases/download/v0.43.8/Overhead-0.43.8-Mac-arm64.zip) and extract it.
 2. Open **Overhead.app** on an Apple silicon Mac running macOS 15 or later. The bundled build is ad-hoc signed. If macOS blocks the downloaded copy, build it locally using the steps below.
 3. Use the menu bar icon or hover over the notch. Open **Overhead → Settings → General → Setup and permissions** to configure the features you use.
 4. Start a song in your usual player. Overhead defaults to **Automatic** and follows supported Now Playing sessions.
@@ -79,26 +79,29 @@ The optional **Lock Screen Player** puts music controls, artwork, and lyrics aro
 - **Playback.** macOS may ask for Automation access for Spotify or Apple Music controls. Spotify library features use an optional Spotify account connection. See the source README for the developer app and redirect URI setup.
 - **Lyrics.** When a lyrics lookup is enabled, Overhead sends track metadata to LRCLIB. Additional lyric sources can be disabled in **Settings → Media**. Imported LRC files are also supported.
 - **System features.** Media key handling uses Accessibility. The equalizer and live waveform can require System Audio Recording. Calendar, nearby weather, and the Mirror use their corresponding macOS permissions.
-- **Chrome bridge.** Keep the app next to `Overhead Source`, run `Enable Chrome Bridge.command`, and load the included `Browser` folder as an unpacked extension. Select **Browser** in Overhead. The bridge is optional for sites already surfaced to macOS Now Playing.
+- **Chrome bridge.** Keep the app next to `Overhead Source`, run `zsh "Enable Chrome Bridge.command"` from `Overhead Source`, and load the included `Browser` folder as an unpacked extension. Select **Browser** in Overhead. The bridge is optional for sites already surfaced to macOS Now Playing.
 - **Compatibility.** Some system features use macOS interfaces that can change between releases. Check **Settings → General → Compatibility** if an integration stops responding.
 
 </details>
 
 ## Build from source
 
-The [development ZIP](Overhead-0.43.8-Mac-Development.zip) includes the complete Swift and Objective-C source snapshot, tests, icons, screen saver, Now Playing helper, and Chrome extension.
+Browse [Overhead Source](Overhead%20Source/) for the Swift and Objective-C code, tests, icons, screen saver, Now Playing helper, and Chrome extension. The [development ZIP](https://github.com/happywarrior123/overhead/releases/download/v0.43.8/Overhead-0.43.8-Mac-Development.zip) bundles the same source with the built app and setup notes.
 
-Install Xcode with a macOS 26 or newer SDK and select it as your active developer directory. Run these commands from the extracted `Overhead` folder.
+Install Xcode with a macOS 26 or newer SDK and select it as your active developer directory. From a terminal, run:
 
 ```sh
-cd "Overhead Source"
+git clone https://github.com/happywarrior123/overhead.git
+cd "overhead/Overhead Source"
+chmod +x build.sh test.sh "Enable Chrome Bridge.command"
 ./build.sh
 open ../Overhead.app
 ```
 
 The build targets the architecture of the Mac running it. Build locally on an Intel Mac to get an Intel executable. The script uses a local code-signing identity when available and otherwise signs ad-hoc.
 
-Run `./test.sh` from the same directory to build and test a separate app bundle. The source folder’s `README.md` covers build and test options, integrations, and project structure.
+Run `./test.sh` from the same directory to build and test a separate app bundle. See the [source guide](Overhead%20Source/README.md) for test options, integrations, and project structure. The [website source](Overhead%20Website/) is included. The JSON manifest in the repository is an archive of the older 0.15.3 update feed.
+
 
 ## Feedback
 
