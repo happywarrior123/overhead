@@ -14,6 +14,8 @@
 <p align="center">
   <a href="https://github.com/happywarrior123/overhead/releases/download/v0.43.8/Overhead-0.43.8-Mac-arm64.zip"><strong>↓ Download for Mac</strong></a>
   &nbsp;·&nbsp;
+  <a href="#install-from-terminal">Install from Terminal</a>
+  &nbsp;·&nbsp;
   <a href="#features">Explore features</a>
   &nbsp;·&nbsp;
   <a href="#build-from-source">Build from source</a>
@@ -22,7 +24,7 @@
 <p align="center"><sub>v0.43.8 &nbsp;·&nbsp; macOS 15 or later &nbsp;·&nbsp; Apple silicon download</sub></p>
 
 <p align="center">
-  <img src="overhead-hero.jpg" width="100%" alt="Overhead’s expanded notch player showing a sample track, a scrubber, a waveform, and playback controls">
+  <img src="overhead-hero.jpg" width="100%" alt="Overhead’s expanded notch player showing Flower in a Hurricane, a scrubber, a waveform, and playback controls">
 </p>
 
 ## Features
@@ -64,9 +66,21 @@ The optional **Lock Screen Player** puts music controls, artwork, and lyrics aro
   <img src="overhead-screensaver.jpg" width="100%" alt="Overhead’s Artwork &amp; Lyrics screen saver preview with a large clock, album artwork, and a highlighted lyric">
 </p>
 
-<sub>Overhead’s Artwork &amp; Lyrics screen saver. Screenshots use sample media from an earlier build.</sub>
+<sub>Overhead’s Artwork &amp; Lyrics screen saver. The demo uses “Flower in a Hurricane” by Justice featuring Tame Impala, SZA, and King Gizzard &amp; the Lizard Wizard. Artwork and lyric lines are illustrative.</sub>
 
 ## Quick start
+
+### Install from Terminal
+
+On an Apple silicon Mac running macOS 15 or later, paste this command into Terminal.
+
+```sh
+/bin/bash -c 'f=$(mktemp -t overhead-install) && /usr/bin/curl --proto =https --proto-redir =https -fsSL https://happywarrior123.github.io/overhead/install.sh -o "$f" && /bin/bash "$f"; result=$?; rm -f -- "$f"; exit "$result"'
+```
+
+The installer verifies the download, installs the app, and opens it. In Overhead, open **Settings → General → Setup and permissions** to enable the features you use. [Read the installer script](docs/install.sh).
+
+### Download the ZIP
 
 1. [Download the Mac app ZIP](https://github.com/happywarrior123/overhead/releases/download/v0.43.8/Overhead-0.43.8-Mac-arm64.zip) and extract it.
 2. Open **Overhead.app** on an Apple silicon Mac running macOS 15 or later. The bundled build is ad-hoc signed. If macOS blocks the downloaded copy, build it locally using the steps below.
