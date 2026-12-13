@@ -162,11 +162,16 @@ extension Desk {
         let musicRunning = AppleMusic.isRunning
         let readMusic = helperDown && musicRunning
         let readMusicModes = system?.bundle == AppleMusic.bundle && musicRunning
+        // With the system session working in Automatic, Spotify's and Music's AppleScript only adds
+        // extras (shuffle, repeat, likes), so it's used only once macOS allows it; that way a new
+        // install isn't asked until someone presses one of those buttons. Choosing Spotify as the
+        // source, or the helper breaking, needs AppleScript to show anything, so it's used then.
+        let scriptRequired = mode != "Automatic" || helperDown
         lastPoll = Date(); pending = true
         queue.async {
             var spotify = Track(), problem = ""
             let browser = mode == "Browser" || (mode == "Automatic" && (system == nil || systemPaused)) ? BrowserBridge.track() : nil
-            if spotifyRunning {
+            if spotifyRunning,scriptRequired || Automation.allowed("com.spotify.client") {
                 do { spotify = try readSpotifyTrack() } catch { problem = error.localizedDescription }
             }
             let music = readMusic ? try? AppleMusic.readTrack() : nil
@@ -176,7 +181,7 @@ extension Desk {
             case "Automatic":
                 if let system,!(systemIsSpotify && !spotify.title.isEmpty) {
                     var track = system.track()
-                    if readMusicModes,let modes = AppleMusic.readModes() {AppleMusic.apply(modes,to:&track)}
+                    if readMusicModes,Automation.allowed(AppleMusic.bundle),let modes = AppleMusic.readModes() {AppleMusic.apply(modes,to:&track)}
                     next = pickAutomaticTrack(session:track,others:[spotify,browser ?? Track()])
                 }
                 else {next = pickActiveTrack(spotify:spotify,music:music,browser:browser)}
@@ -224,6 +229,7 @@ extension Desk {
             track = t
         }
         spotify.updateTrack(t.spotifyID)
+        if isSpotifyTrack,!spotify.connected {refreshSpotifyLike(soon:changed)}
         if changed {
             musicFavorite = AppleMusicFavorite.State()
             if t.app == AppleMusic.bundle || t.source == AppleMusic.source {refreshMusicFavorite()}
@@ -298,6 +304,8 @@ extension Desk {
         let identity = track.identity
         queue.async {
             do { _ = try readScript("with timeout of 3 seconds\ntell application \"\(name)\" to \(command)\nend timeout")
+                // It may have just been allowed (the first press asks), so reading starts now.
+                Automation.recheck(name == "Spotify" ? "com.spotify.client" : AppleMusic.bundle)
                 DispatchQueue.main.async {
                     if let confirmedPosition, self.track.identity == identity {
                         self.playbackClock.receiveSample()

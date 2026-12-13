@@ -13,7 +13,7 @@ extension Delegate {
         // Simulates a lock with a sample track, checks the card appears above the lock screen
         // layer and hides on unlock, and saves a snapshot of it.
         isRunningUITest = true
-        m.track = Track(title:"Flower in a Hurricane",artist:"Justice, Tame Impala, SZA & King Gizzard & the Lizard Wizard",album:"Flower in a Hurricane",source:"Spotify",
+        m.track = Track(title:"Evening Session",artist:"Sample artist",album:"Sample album",source:"Spotify",
                         position:46,duration:149,playing:true)
         m.sampleLyricsForUITest()
         // Sample artwork with strong colors, to check the song-colored text and backdrop.
@@ -329,7 +329,7 @@ extension Delegate {
         // Drags the lock screen scrubbers with synthesized mouse events, in the card and the
         // expanded card, and checks each drag seeks to where it was released.
         isRunningUITest = true
-        m.track = Track(title:"Flower in a Hurricane",artist:"Justice, Tame Impala, SZA & King Gizzard & the Lizard Wizard",album:"Flower in a Hurricane",source:"Spotify",
+        m.track = Track(title:"Evening Session",artist:"Sample artist",album:"Sample album",source:"Spotify",
                         position:30,duration:200,playing:false)
         var seeks = [Double]()
         m.seekHandlerForTests = {seeks.append($0)}
@@ -439,7 +439,7 @@ extension Delegate {
         // the shelf and that dragging away again closes it and goes back to the page before.
         isRunningUITest = true
         let out = CommandLine.arguments[i+1]
-        m.track = Track(title:"Flower in a Hurricane",artist:"Justice, Tame Impala, SZA & King Gizzard & the Lizard Wizard",album:"Flower in a Hurricane",source:"Spotify",
+        m.track = Track(title:"Evening Session",artist:"Sample artist",album:"Sample album",source:"Spotify",
                         position:46,duration:149,playing:true)
         m.forecast = NotchWeather(query:"Cupertino",city:"Cupertino",data:sampleWeekForecast())
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Overhead Shelf Preview")
@@ -731,7 +731,7 @@ extension Delegate {
         isRunningUITest = true
         guard panel.sharingType == (defaults.bool(forKey:"hideFromCapture") ? .none : .readOnly) else {exit(25)}
         if CommandLine.arguments.contains("--sample-track") {
-            m.track = Track(title:"Flower in a Hurricane",artist:"Justice, Tame Impala, SZA & King Gizzard & the Lizard Wizard",album:"Flower in a Hurricane",source:"Spotify",
+            m.track = Track(title:"Evening Session",artist:"Sample artist",album:"Sample album",source:"Spotify",
                             position:46,duration:149,playing:true)
             m.sampleLyricsForUITest()
         }

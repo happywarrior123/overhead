@@ -1,4 +1,5 @@
 import IOBluetooth
+import CoreBluetooth
 import AppKit
 import IOKit.ps
 import Intents
@@ -71,6 +72,14 @@ enum HeadphoneListeningMode: String, CaseIterable {
 
     private static var device: (name: String,device: IOBluetoothDevice)?
 
+    /// Reading the mode needs Bluetooth permission. It's read once macOS allows it, or after the
+    /// person turns it on in Settings (which asks), so connecting AirPods never prompts by itself.
+    static var allowed: Bool {
+        CBManager.authorization == .allowedAlways || UserDefaults.standard.bool(forKey:askKey)
+    }
+    static let askKey = "listeningModeAllowed"
+    static var needsAsking: Bool { CBManager.authorization == .notDetermined && !UserDefaults.standard.bool(forKey:askKey) }
+
     /// The connected AirPods' listening mode, from macOS's Bluetooth framework (the same value
     /// Control Center shows). Only asked for AirPods, so Bluetooth permission is requested only
     /// from people who use them. Core Audio doesn't report it.
@@ -79,6 +88,9 @@ enum HeadphoneListeningMode: String, CaseIterable {
         #if OVERHEAD_TESTS
         // The test app never asks for Bluetooth permission.
         guard ProcessInfo.processInfo.environment["OVERHEAD_BLUETOOTH_TEST"] != nil else {return nil}
+        #else
+        // Asking happens only from Settings → AirPods → Show Listening Mode.
+        guard allowed else {return nil}
         #endif
         if device?.name != name || device?.device.isConnected() != true {
             let paired = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? []
@@ -256,5 +268,36 @@ func timedWords(_ text:String)->[LyricWord] {
     return exp.matches(in:text,range:NSRange(location:0,length:line.length)).compactMap{match in
         guard let minute = Double(line.substring(with:match.range(at:1))),let second = Double(line.substring(with:match.range(at:2))) else {return nil}
         return LyricWord(time:minute*60+second,text:line.substring(with:match.range(at:3)))
+    }
+}
+
+/// Whether macOS lets Overhead control an app with Apple Events (Spotify's and Music's
+/// AppleScript), checked without asking. Overhead reads Spotify and Music this way only once it's
+/// allowed; the prompt comes the first time someone uses a feature that needs it (the heart,
+/// shuffle or repeat), so a new install asks for nothing up front.
+enum Automation {
+    private static let lock = NSLock()
+    private static var checked: [String:(allowed: Bool,at: TimeInterval)] = [:]
+
+    /// Call off the main thread. Rechecked every 20 seconds until allowed (it may be allowed in
+    /// System Settings meanwhile); once allowed, kept.
+    static func allowed(_ bundle: String) -> Bool {
+        let now = ProcessInfo.processInfo.systemUptime
+        lock.lock()
+        if let last = checked[bundle],last.allowed || now - last.at < 20 {lock.unlock();return last.allowed}
+        lock.unlock()
+        #if OVERHEAD_TESTS
+        let allowed = ProcessInfo.processInfo.environment["OVERHEAD_AUTOMATION_DENIED"] == nil
+        #else
+        let target = NSAppleEventDescriptor(bundleIdentifier:bundle)
+        let allowed = target.aeDesc.map {AEDeterminePermissionToAutomateTarget($0,typeWildCard,typeWildCard,false) == noErr} ?? false
+        #endif
+        lock.lock(); checked[bundle] = (allowed,now); lock.unlock()
+        return allowed
+    }
+
+    /// Forgets the last check, after the person used a feature that asked.
+    static func recheck(_ bundle: String) {
+        lock.lock(); checked[bundle] = nil; lock.unlock()
     }
 }

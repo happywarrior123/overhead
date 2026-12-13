@@ -207,7 +207,7 @@ func runCommandLineTests() {
         _ = NSApplication.shared
         UserDefaults.standard.set(true,forKey:"notchArtworkBackground")
         let desk = Desk()
-        desk.track = Track(title:"Flower in a Hurricane",artist:"Justice, Tame Impala, SZA & King Gizzard & the Lizard Wizard",album:"Flower in a Hurricane",source:"Spotify",position:85,duration:132,playing:true)
+        desk.track = Track(title:"Bestfriends",artist:"Sample artist",album:"Sample album",source:"Spotify",position:85,duration:132,playing:true)
         desk.artwork = NSImage(size:NSSize(width:600,height:600),flipped:false) { rect in
             NSGradient(colors:[NSColor(red:0.15,green:0.25,blue:0.55,alpha:1),NSColor(red:0.75,green:0.78,blue:0.85,alpha:1)])?.draw(in:rect,angle:70)
             NSColor(white:0.1,alpha:1).setFill()
@@ -552,6 +552,13 @@ private func selfTest() -> Never {
     precondition(pickAutomaticTrack(session:pausedSession,others:[pausedSpotify,playingWeb]).title == "Playing on the web")
     precondition(pickAutomaticTrack(session:playingSession,others:[playingWeb]).title == "Paused in Music")
     precondition(pickAutomaticTrack(session:pausedSession,others:[pausedSpotify,Track()]).title == "Paused in Music")
+    // The heart, shuffle and repeat show for Spotify and Music from the system session, before
+    // Spotify's AppleScript has been read (no account or prompt needed to see them).
+    let sessionSpotify = Track(title:"Song",artist:"Artist",album:"Album",source:"Spotify",app:"com.spotify.client")
+    precondition(PlayerShortcut.heart.isAvailable(for:sessionSpotify))
+    precondition(PlayerShortcut.shuffle.isAvailable(for:sessionSpotify) && PlayerShortcut.repeatTrack.isAvailable(for:sessionSpotify))
+    precondition(PlayerShortcut.heart.isAvailable(for:Track(title:"Song",source:"Music",app:"com.apple.Music")))
+    precondition(!PlayerShortcut.heart.isAvailable(for:Track(title:"Video",source:"Chrome",app:"com.google.Chrome")))
     // Only music fills the lock screen.
     precondition(Track(title:"Song",album:"Album",source:"Spotify").isMusic)
     precondition(Track(title:"Radio",source:"Music",app:"com.apple.Music").isMusic)

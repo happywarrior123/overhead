@@ -96,6 +96,10 @@ final class Desk: ObservableObject {
     @Published var favorites = Set(UserDefaults.standard.stringArray(forKey:"spotifyFavorites") ?? [])
     @Published var musicFavorite = AppleMusicFavorite.State()
     @Published var musicFavoriteSaving = false
+    /// Spotify Liked Songs read from the Spotify app's own like button (no account needed).
+    @Published var spotifyLike: SpotifyLikeButton.State?
+    @Published var spotifyLikeSaving = false
+    var spotifyLikeRead = Date.distantPast
     let musicFavoriteQueue = DispatchQueue(label:"overhead.music.favorite",qos:.userInitiated)
 
     /// Short explanation shown on the lock screen when the heart can't work yet.

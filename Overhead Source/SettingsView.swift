@@ -449,8 +449,7 @@ struct SettingsView: View {
                 .background(.black,in:RoundedRectangle(cornerRadius:11))
                 .accessibilityLabel("Player preview. Left button: "+shortcut.rawValue)
                 if shortcut == .heart {
-                    Text(desk.spotify.connected ? "Heart saves or removes this track in Spotify Liked Songs." :
-                         "Heart saves locally until you connect Spotify below.")
+                    Text("Heart adds or removes the song in Spotify Liked Songs or Apple Music Favorites, through the apps themselves. No account to connect.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 settingToggle("Collapse on Pause",isOn:$desk.collapseOnPause)
@@ -487,7 +486,7 @@ struct SettingsView: View {
                 settingToggle("Animated Artwork",isOn:$animatedArtwork)
                 settingToggle("Heart Match Song Color",isOn:$heartSongColor)
             }
-            heading("Spotify Account")
+            heading("Spotify Account (Optional)")
             group {SpotifyLibraryPreferences(spotify:desk.spotify)}
         case .sensory:
             group {
@@ -615,10 +614,14 @@ struct SettingsView: View {
                              : desk.weatherLocationSource.isEmpty ? "Finds your location automatically." : desk.weatherLocationSource)
                             .font(.caption).foregroundStyle(.secondary)
                         Spacer()
+                        if !desk.weatherLocation.authorized {
+                            Button("Use Precise Location") {desk.usePreciseWeatherLocation()}
+                                .disabled(desk.locatingWeather)
+                        }
                         Button("Refresh Location") {desk.requestWeatherLocation()}
                             .disabled(desk.locatingWeather)
                     }
-                    Text("Uses macOS Location Services, and refreshes every 30 minutes so it follows you. If Location Services is off, Overhead estimates the location from your internet connection (ipapi.co), then falls back to the city below. Open-Meteo receives coordinates rounded to about 1 km.")
+                    Text("Estimates your location from your internet connection (ipapi.co) without asking for any permission, and refreshes every 30 minutes so it follows you. Use Precise Location asks macOS for Location Services instead. If neither works, the city below is used. Open-Meteo receives coordinates rounded to about 1 km.")
                         .font(.caption).foregroundStyle(.secondary)
                     TextField("Fallback city",text:$desk.city)
                         .onSubmit {UserDefaults.standard.set(desk.city.trimmingCharacters(in:.whitespacesAndNewlines),forKey:"city")}
@@ -833,6 +836,15 @@ struct SettingsView: View {
                     }
                     Slider(value:$accessoryOverlayDuration,in:1...8,step:0.5) {Text("Connection Overlay Duration")}
                     Text(accessoryOverlayDuration.formatted()+" sec").font(.caption).foregroundStyle(.secondary)
+                }
+                if HeadphoneListeningMode.needsAsking {
+                    Button("Show AirPods Listening Mode") {
+                        UserDefaults.standard.set(true,forKey:HeadphoneListeningMode.askKey)
+                        desk.checkAccessories()
+                        desk.indicators.pollListeningMode()
+                    }
+                    Text("Shows noise cancellation, transparency and adaptive changes. macOS asks for Bluetooth access.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 Button("Refresh AirPods and Bluetooth"){desk.checkAccessories()}
                 if !desk.accessories.isEmpty {Text(desk.accessories).font(.caption)}

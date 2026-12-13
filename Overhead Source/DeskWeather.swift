@@ -49,10 +49,17 @@ extension Desk {
         refreshWeatherLocation(force:true)
     }
 
-    /// Finds where the Mac is: Location Services first (asking once), then an approximate location
-    /// from the internet connection (ipapi.co, then ipwho.is), then the saved city. The last place
+    /// Settings → Weather → Use Precise Location: the only place Overhead asks for Location Services.
+    func usePreciseWeatherLocation() {
+        UserDefaults.standard.set("Automatic",forKey:"weatherLocationMode")
+        refreshWeatherLocation(force:true,precise:true)
+    }
+
+    /// Finds where the Mac is: Location Services if it's allowed (Overhead only asks for it from
+    /// Use Precise Location, so a new install asks for nothing), else an approximate location from
+    /// the internet connection (ipapi.co, then ipwho.is), then the saved city. The last place
     /// found is remembered (rounded to about 1 km) so weather shows straight away at launch.
-    func refreshWeatherLocation(force: Bool = false) {
+    func refreshWeatherLocation(force: Bool = false,precise: Bool = false) {
         guard weatherFollowsLocation,!locatingWeather else {return}
         let defaults = UserDefaults.standard
         if weatherLocationCoordinates == nil,let latitude = defaults.object(forKey:"autoWeatherLatitude") as? Double,
@@ -65,7 +72,7 @@ extension Desk {
         }
         locatingWeather = true
         weatherLocation.onLateAuthorization = { [weak self] in self?.refreshWeatherLocation() }
-        weatherLocation.request { [weak self] coordinates in
+        let located: (CLLocationCoordinate2D?) -> Void = { [weak self] coordinates in
             guard let self else {return}
             Task { @MainActor in
                 if let coordinates {
@@ -84,6 +91,7 @@ extension Desk {
                 }
             }
         }
+        if precise || weatherLocation.authorized {weatherLocation.request(located)} else {located(nil)}
     }
 
     private func useWeatherLocation(_ coordinates: CLLocationCoordinate2D,name: String?,source: String) {

@@ -34,11 +34,11 @@ enum PlayerShortcut: String, CaseIterable, Identifiable {
         switch self {
         case .previous: !track.title.isEmpty && track.source != "Browser"
         // Shuffle and repeat state comes from Spotify's and Music's AppleScript; other apps don't
-        // expose it.
+        // expose it. They show before macOS allows that too: the first press asks.
         case .shuffle, .repeatTrack:
-            (track.source == "Spotify" && !track.usesSystemControls) || track.app == AppleMusic.bundle || track.source == AppleMusic.source
-        // Spotify (Liked Songs or local favorites) and Apple Music (Favorites).
-        case .heart: !track.spotifyID.isEmpty || track.app == AppleMusic.bundle || track.source == AppleMusic.source
+            track.source == "Spotify" || track.app == "com.spotify.client" || track.app == AppleMusic.bundle || track.source == AppleMusic.source
+        // Spotify (Liked Songs, through the Spotify app or a connected account) and Apple Music (Favorites).
+        case .heart: track.source == "Spotify" || track.app == "com.spotify.client" || track.app == AppleMusic.bundle || track.source == AppleMusic.source
         default: true
         }
     }

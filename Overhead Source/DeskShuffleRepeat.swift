@@ -10,7 +10,7 @@ extension Desk {
             let next = !(track.shuffling ?? false)
             track.shuffling = next
             queue.async {
-                do {try AppleMusic.setShuffle(next)}
+                do {try AppleMusic.setShuffle(next);Automation.recheck(AppleMusic.bundle)}
                 catch {DispatchQueue.main.async {self.message = error.localizedDescription}}
                 DispatchQueue.main.async {self.lastPoll = .distantPast;self.tick()}
             }
@@ -26,7 +26,7 @@ extension Desk {
             let next = AppleMusic.nextRepeat(after:current)
             AppleMusic.apply(AppleMusic.Modes(shuffling:track.shuffling ?? false,repeatMode:next),to:&track)
             queue.async {
-                do {try AppleMusic.setRepeat(next)}
+                do {try AppleMusic.setRepeat(next);Automation.recheck(AppleMusic.bundle)}
                 catch {DispatchQueue.main.async {self.message = error.localizedDescription}}
                 DispatchQueue.main.async {self.lastPoll = .distantPast;self.tick()}
             }

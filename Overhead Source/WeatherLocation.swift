@@ -13,6 +13,9 @@ final class WeatherLocation: NSObject, CLLocationManagerDelegate {
     var onLateAuthorization: (() -> Void)?
     private var requestedLocation = false
 
+    /// Whether Location Services is allowed. Checking doesn't ask.
+    var authorized: Bool { manager.authorizationStatus == .authorizedAlways }
+
     func request(_ completion: @escaping (CLLocationCoordinate2D?) -> Void) {
         cancel()
         self.completion = completion
