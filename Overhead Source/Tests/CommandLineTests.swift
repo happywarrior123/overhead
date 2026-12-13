@@ -583,6 +583,17 @@ private func selfTest() -> Never {
     precondition(!OverheadReleases.isNewer("v0.44.4",than:"0.44.4"))
     precondition(!OverheadReleases.isNewer("0.44.3",than:"0.44.4"))
     precondition(OverheadReleases.isNewer("1.0.0",than:"0.99.99"))
+    // Lock screen lyrics view: clicking the background never turns it off, only the lyrics button.
+    do {
+        let state = LockScreenState()
+        state.enlarged = true
+        state.lyrics = true
+        state.stepBack()
+        precondition(state.enlarged && state.lyrics,"Clicking the background left the lyrics view")
+        state.lyrics = false
+        state.stepBack()
+        precondition(!state.enlarged,"Clicking the background didn't step back to the pill")
+    }
     // The changelog in Settings → About starts with this version (add an entry with every release).
     let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     precondition(Changelog.entries.first?.version == version,"Changelog.swift has no entry for \(version)")

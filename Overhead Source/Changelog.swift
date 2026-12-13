@@ -11,6 +11,11 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version:"0.44.5",date:"December 13, 2026",notes:[
+            "On the lock screen, the lyrics view stays on until you press the lyrics button again: clicking the background no longer closes it, and it's still on at the next lock.",
+            "Songs without lyrics keep the lyrics view and say so, instead of switching to the full cover.",
+            "Screen saver updates take effect right away: Overhead restarts macOS's screen saver helper (only while no screen saver is showing) so it loads the new version.",
+        ]),
         Entry(version:"0.44.4",date:"December 13, 2026",notes:[
             "The player preview in Settings → Music matches the notch player: your chosen button on the left, then previous, play and next.",
             "Check for Updates looks at Overhead's releases on GitHub (no feed address to enter), and About links to the website and GitHub.",

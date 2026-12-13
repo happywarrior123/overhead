@@ -84,6 +84,9 @@ enum LockScreenPrefs {
     /// "Wallpaper", "Artwork" (song colors), "Album Cover" (the cover over the whole screen) or
     /// "Live Album Cover" (Apple Music's animated cover where there is one).
     static let backdrop = "lockScreenBackdrop"
+    /// The lyrics view on the expanded player stays on (across locks too) until the lyrics button
+    /// turns it off.
+    static let lyricsPinned = "lockScreenLyrics"
     /// How blurred the expanded view's album art background is, 0 (light) to 1 (fully frosted).
     static let frost = "lockScreenFrost"
     static let defaultFrost = 0.6
@@ -179,10 +182,17 @@ final class LockScreenState: ObservableObject {
     @Published var enlarged = LockScreenPrefs.startsEnlarged
     /// Shrunk to the pill because a video or podcast started; music takes the screen back.
     var shrunkForMedia = false
-    /// Lyrics beside the artwork in the expanded view (the lyrics button on the card).
-    @Published var lyrics = false
+    /// Lyrics beside the artwork in the expanded view (the lyrics button on the card). Only that
+    /// button turns it off; it's remembered for the next lock.
+    @Published var lyrics = UserDefaults.standard.bool(forKey:LockScreenPrefs.lyricsPinned)
     /// Whether the lock screen turned the app-wide lyrics on to show them, so it can turn them back off.
     var turnedOnLyrics = false
+    /// Clicking the background (or the big cover) steps back to the pill, but never out of the
+    /// lyrics view: that stays until the lyrics button is pressed again.
+    func stepBack() {
+        if !lyrics {enlarged = false}
+    }
+
     /// Space at the top of the player band that the widget row uses, in points.
     @Published var widgetsInset: CGFloat = 0
     /// Whether the lock screen windows are on screen. They're only hidden after unlocking, so the
@@ -205,7 +215,9 @@ struct LockScreenPlayerView: View {
     @ObservedObject private var appleMusic = AppleMusicArtwork.shared
     @State private var scrubDraft: Double?
 
-    private var lyricsShown: Bool { state.enlarged && state.lyrics && desk.showsLyricsLayout }
+    /// The lyrics layout holds while the lyrics button is on, even for a song without lyrics (the
+    /// column says so) or while the next song's lyrics load.
+    private var lyricsShown: Bool { state.enlarged && state.lyrics }
     /// Apple Music's 2000-pixel copy of this song's cover, once found: the players' own copies are
     /// often 300–600 pixels, which looks soft and grainy at the expanded size.
     private var sharpCover: NSImage? {
@@ -419,9 +431,7 @@ struct LockScreenPlayerView: View {
     }
 
     private func stepBack() {
-        withAnimation(.spring(response:0.42,dampingFraction:0.84)) {
-            if state.lyrics {setLyrics(false)} else {state.enlarged = false}
-        }
+        withAnimation(.spring(response:0.42,dampingFraction:0.84)) {state.stepBack()}
     }
 
     private func toggleLyrics() {
@@ -430,6 +440,7 @@ struct LockScreenPlayerView: View {
 
     private func setLyrics(_ on: Bool) {
         state.lyrics = on
+        UserDefaults.standard.set(on,forKey:LockScreenPrefs.lyricsPinned)
         if on,!desk.lyrics {
             // Lyrics load only while they're on; turn them on for now and back off later.
             state.turnedOnLyrics = true
@@ -485,8 +496,8 @@ struct LockScreenLyrics: View {
             .clipped()
             .overlay(alignment:.leading) {
                 // While the next song's lyrics load, say so in the same place.
-                if rows.isEmpty,!desk.lyric.isEmpty {
-                    Text(desk.lyric).font(.system(size:24,weight:.bold))
+                if rows.isEmpty {
+                    Text(desk.lyric.isEmpty ? "No lyrics for this song" : desk.lyric).font(.system(size:24,weight:.bold))
                         .foregroundStyle(.white.opacity(0.5)).lineLimit(2)
                 }
             }
@@ -646,7 +657,9 @@ struct LockScreenBackdrop: View {
     /// (The backdrop also shows with nothing playing when Overhead draws the clock.)
     private var immersive: Bool { state.enlarged && state.onScreen }
     private var coversClock: Bool { (LockScreenClockStyle(rawValue:clockStyle) ?? .system) != .system && LockScreenWallpaper.canCoverClock }
-    private var lyricsShown: Bool { state.enlarged && state.lyrics && desk.showsLyricsLayout }
+    /// The lyrics layout holds while the lyrics button is on, even for a song without lyrics (the
+    /// column says so) or while the next song's lyrics load.
+    private var lyricsShown: Bool { state.enlarged && state.lyrics }
     /// Expanded without lyrics: the cover (still or animated, per Background) fills the screen.
     private var showsFullCover: Bool { songColors == nil && immersive && !lyricsShown && LockScreenPrefs.coverFillsScreen(desk) }
 
@@ -1023,7 +1036,7 @@ final class LockScreenPlayer {
             // Player Size applies from the moment of locking, so a change made in Settings shows on
             // the very next lock (it used to wait for the next unlock).
             ("com.apple.screenIsLocked",{ player in
-                if !player.locked {player.state.enlarged = LockScreenPrefs.startsEnlarged;player.state.shrunkForMedia = false}
+                if !player.locked {player.state.enlarged = LockScreenPrefs.startsEnlarged;player.state.shrunkForMedia = false;player.resumeLyrics()}
                 player.locked = true
             }),
             ("com.apple.screenIsUnlocked",{$0.locked = false;$0.screenSaverRunning = false;$0.resetForNextLock()}),
@@ -1062,18 +1075,25 @@ final class LockScreenPlayer {
         }
     }
 
-    /// After unlocking: the next lock starts collapsed (or per Player Size), without lyrics, and
-    /// the app-wide lyrics go back off if the lock screen turned them on.
+    /// After unlocking: the next lock starts collapsed (or per Player Size), and the app-wide
+    /// lyrics go back off if the lock screen turned them on. The lyrics view stays as it was.
     private func resetForNextLock() {
         if state.turnedOnLyrics {desk.lyrics = false; state.turnedOnLyrics = false}
-        state.lyrics = false
         state.enlarged = LockScreenPrefs.startsEnlarged
         state.shrunkForMedia = false
     }
 
+    /// On locking with the lyrics view left on: lyrics load only while they're on, so turn them
+    /// on again for the lock (and back off after unlocking).
+    func resumeLyrics() {
+        guard state.lyrics,!desk.lyrics else {return}
+        state.turnedOnLyrics = true
+        desk.lyrics = true
+    }
+
     /// For tests: behave as if macOS reported a lock or unlock.
     func simulate(locked: Bool) {
-        if locked,!self.locked {state.enlarged = LockScreenPrefs.startsEnlarged;state.shrunkForMedia = false}
+        if locked,!self.locked {state.enlarged = LockScreenPrefs.startsEnlarged;state.shrunkForMedia = false;resumeLyrics()}
         self.locked = locked
         update()
     }

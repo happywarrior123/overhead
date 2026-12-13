@@ -363,7 +363,7 @@ final class Desk: ObservableObject {
             "stageCardPosition","stageDepth","weatherDetailed","weatherUnit","notchShelf","shelfOpensOnDrag","notchMirror","mirrorCenterStage","defaultPlayer","notchCalendar","calendarDays","hideSystemNowPlaying",
             "eqEnabled","accessoryStyle","backgroundBlur","spatialAccessoryGlyph","listeningModeOverlay",
             "systemPlayback","explicitTrackTag","explicitSongColor","automaticUpdateChecks","releaseFeed",
-            "lastUpdateCheck","lastUpdateFeed","lockScreenPlayer","lockScreenWidgets","lockScreenLayout","lockScreenBackdrop","lockScreenFrost","lockScreenWidgetsOffset"
+            "lastUpdateCheck","lastUpdateFeed","lockScreenPlayer","lockScreenWidgets","lockScreenLayout","lockScreenBackdrop","lockScreenFrost","lockScreenWidgetsOffset","lockScreenLyrics"
         ]
         setSilence(false)
         lockChimes.stop()

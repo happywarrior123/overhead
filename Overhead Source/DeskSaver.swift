@@ -130,6 +130,28 @@ extension Desk {
 /// When that copy exists and differs from the one inside Overhead, it's replaced (never installed fresh,
 /// so picking the screen saver stays your choice).
 enum ScreenSaverInstall {
+    /// macOS's screen saver helper (legacyScreenSaver) keeps the old copy loaded for as long as it
+    /// runs, even after the file is replaced. While no screen saver is showing, quitting it is
+    /// harmless: macOS starts it again, with the new copy, the next time it's needed.
+    static func restartIdleHelper() {
+        guard !running("ScreenSaverEngine") else {return}
+        let kill = Process()
+        kill.executableURL = URL(fileURLWithPath:"/usr/bin/pkill")
+        kill.arguments = ["-x","-U",String(getuid()),"legacyScreenSaver"]
+        try? kill.run()
+        kill.waitUntilExit()
+    }
+
+    private static func running(_ name: String) -> Bool {
+        let check = Process()
+        check.executableURL = URL(fileURLWithPath:"/usr/bin/pgrep")
+        check.arguments = ["-x","-U",String(getuid()),name]
+        check.standardOutput = FileHandle.nullDevice
+        guard (try? check.run()) != nil else {return true}
+        check.waitUntilExit()
+        return check.terminationStatus == 0
+    }
+
     static var isInstalled: Bool {FileManager.default.fileExists(atPath:installed.path)}
     static var buttonTitle: String {isInstalled ? "Choose Screen Saver…" : "Install Screen Saver…"}
 
@@ -163,6 +185,7 @@ enum ScreenSaverInstall {
         do {
             try files.copyItem(at:bundled,to:staging)
             _ = try files.replaceItemAt(installed,withItemAt:staging)
+            if installed == Self.installed {restartIdleHelper()}
             return true
         } catch {
             try? files.removeItem(at:staging)
