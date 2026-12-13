@@ -63,7 +63,7 @@ The **Listening Display** pairs album art with a clock, playback controls, and s
 The optional **Lock Screen Player** puts music controls, artwork, and lyrics around the system clock. Choose which battery, headphone, and weather widgets appear. The bundled **screen saver** offers Artwork & Lyrics, Full-Screen Artwork, and Clock layouts.
 
 <p align="center">
-  <img src="overhead-screensaver.jpg" width="100%" alt="Overhead’s Artwork &amp; Lyrics screen saver preview with a large clock, album artwork, and a highlighted lyric">
+  <img src="overhead-screensaver.jpg" width="100%" alt="Overhead’s Artwork &amp; Lyrics screen saver with album artwork over soft song colors, the current lyric, the song card, and a small corner clock">
 </p>
 
 <sub>The showcase uses the official “Flower in a Hurricane” single artwork and a short lyric excerpt. Track by Justice featuring Tame Impala, SZA, and King Gizzard &amp; the Lizard Wizard.</sub>

@@ -811,6 +811,43 @@ extension Delegate {
         render(0)
         return true
     }
+    if let i = CommandLine.arguments.firstIndex(of:"--site-render"),CommandLine.arguments.indices.contains(i+2) {
+        // Website screenshots: the screen saver and the listening display with a given cover.
+        isRunningUITest = true
+        let folder = URL(fileURLWithPath:CommandLine.arguments[i+1])
+        guard let cover = NSImage(contentsOfFile:CommandLine.arguments[i+2]) else {exit(97)}
+        UserDefaults.standard.set(false,forKey:"saverWidgets")
+        m.track = Track(title:"Flower in a Hurricane",artist:"Justice, Tame Impala, SZA & King Gizzard & The Lizard Wizard",
+                        album:"Flower in a Hurricane",source:"Spotify",position:47,duration:224,playing:true)
+        m.lyrics = true
+        m.lines = parseLyrics("[00:40]Like a flower in a hurricane")
+        m.artwork = cover
+        func png(_ view: NSView,_ name: String) {
+            guard let bitmap = view.bitmapImageRepForCachingDisplay(in:view.bounds) else {return}
+            view.cacheDisplay(in:view.bounds,to:bitmap)
+            try? bitmap.representation(using:.png,properties:[:])?.write(to:folder.appendingPathComponent(name))
+        }
+        let screen = NSSize(width:1470,height:956)
+        guard let url = Bundle.main.url(forResource:"Overhead",withExtension:"saver"),
+              let saver = OverheadCreateSaverPreview(url,NSRect(origin:.zero,size:screen)) else {exit(94)}
+        let saverWindow = NSWindow(contentRect:NSRect(origin:.zero,size:screen),styleMask:[.borderless],backing:.buffered,defer:false)
+        saverWindow.contentView = saver
+        for layout in [SaverLayout.artworkAndLyrics,.fullArtwork] {
+            OverheadUpdateSaverPreview(saver,m.saverSnapshot(includeMedia:true,layout:layout))
+            png(saver,"site-saver-\(layout.rawValue).png")
+        }
+        let host = NSHostingView(rootView:Stage(m:m))
+        host.frame = NSRect(x:0,y:0,width:733,height:536)
+        let stageWindow = NSWindow(contentRect:host.frame,styleMask:.borderless,backing:.buffered,defer:false)
+        stageWindow.contentView = host
+        DispatchQueue.main.asyncAfter(deadline:.now()+1.0) {
+            host.layoutSubtreeIfNeeded()
+            png(host,"site-listening.png")
+            _ = saverWindow; _ = stageWindow
+            exit(0)
+        }
+        return true
+    }
     if CommandLine.arguments.contains("--settings-preview") {
         isRunningUITest = true
         status.isVisible = false
