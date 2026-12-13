@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Overhead media controls",
+  "version": "0.1",
+  "description": "Connect supported browser players to your local Overhead panel.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArC2fXDCTQJVHAR083F/RD3SvulP6IYXHCawrYvC4TmcBv0x0ZMwjtTtDcrtUoWg7MsjOWYKjIU5S5zTz2N5il+168DWrVBHMyR1Sxvx2pJGgvYE/JMEO1mHDlC2QqL7GQ5swe6K8fuFRyCipbDXNSeRxIgAJFiXWbEw64t5DIUlO/OImSvh9CUOdEFoAO0PmZ6kpVbEUeTvROCsGIAHM/hYRVazwy67OWDtnst/KXLexGGldN181G5td0CuyBGYcN5kh7nIarsfEE4kIQZmsUFSPmVs9yIy+6HU3ckrgT3DvorRe3BvhXB66sOOwtdEhsvO4PmNG+mAEghpJ1+xGtwIDAQAB",
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "bridge.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.youtube.com/*",
+        "https://*.netflix.com/*",
+        "https://*.twitch.tv/*",
+        "https://listen.tidal.com/*",
+        "https://open.spotify.com/*"
+      ],
+      "js": [
+        "player.js"
+      ]
+    }
+  ]
+}
