@@ -1,0 +1,11 @@
+name: Idea
+description: Suggest a feature or a change to Overhead.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: What would you like Overhead to do?
+      description: Describe the idea and when it would help you.
+    validations:
+      required: true

@@ -837,7 +837,8 @@ extension Delegate {
             png(saver,"site-saver-\(layout.rawValue).png")
         }
         let host = NSHostingView(rootView:Stage(m:m))
-        host.frame = NSRect(x:0,y:0,width:733,height:536)
+        // The Listening Display's window size (AppWindows.showStage).
+        host.frame = NSRect(x:0,y:0,width:860,height:630)
         let stageWindow = NSWindow(contentRect:host.frame,styleMask:.borderless,backing:.buffered,defer:false)
         stageWindow.contentView = host
         DispatchQueue.main.asyncAfter(deadline:.now()+1.0) {

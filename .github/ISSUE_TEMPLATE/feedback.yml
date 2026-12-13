@@ -1,0 +1,10 @@
+name: Comment or tip
+description: Share a comment, a tip for other people, or anything else about Overhead.
+labels: ["feedback"]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: Your comment or tip
+    validations:
+      required: true

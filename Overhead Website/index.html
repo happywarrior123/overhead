@@ -15,6 +15,7 @@
   <link rel="canonical" href="https://happywarrior123.github.io/overhead/">
   <link rel="icon" href="overhead-icon.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
+  <script type="module" src="notch.js"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -24,7 +25,8 @@
       <a class="brand" href="#top"><img src="overhead-icon.png" width="26" height="26" alt="">Overhead</a>
       <nav class="nav-links" aria-label="Main navigation">
         <a href="#features">Features</a>
-        <a href="#pages">Notch pages</a>
+        <a href="#try">Try it</a>
+        <a href="#feedback">Feedback</a>
         <a href="#faq">FAQ</a>
         <a href="https://github.com/happywarrior123/overhead">GitHub</a>
       </nav>
@@ -57,70 +59,93 @@
       <p class="meta">macOS 15 or later <span aria-hidden="true">·</span> Apple silicon <span aria-hidden="true">·</span> Works with any music app</p>
     </section>
 
-    <section id="features" class="showcase wrap" aria-label="Overhead previews">
+    <section id="features" class="showcase wrap" aria-label="Overhead on a MacBook screen">
       <input class="sr-only" type="radio" name="shot" id="shot-notch" checked>
       <input class="sr-only" type="radio" name="shot" id="shot-display">
       <input class="sr-only" type="radio" name="shot" id="shot-lock">
       <input class="sr-only" type="radio" name="shot" id="shot-saver">
 
-      <div class="desk">
-        <div class="menubar" aria-hidden="true">
-          <span class="menubar-left"><b>Overhead</b><span>File</span><span>Edit</span><span>View</span><span>Window</span></span>
-          <span class="notch"></span>
-          <span class="menubar-right">Sun Dec 13&nbsp;&nbsp;9:41</span>
+      <div class="mac">
+        <div class="screen">
+          <div class="pt">
+            <div class="scene scene-notch">
+              <div class="wallpaper"></div>
+              <div class="menubar">
+                <span class="menu-left"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span></span>
+                <span class="menu-right">
+                  <svg class="mb-overhead" viewBox="0 0 22 14" aria-hidden="true"><rect x="1" y="1" width="20" height="12" rx="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 7h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  <svg viewBox="0 0 20 14" aria-hidden="true"><path d="M10 12.6 7.6 10a3.4 3.4 0 0 1 4.8 0zM4.9 7.3a7.3 7.3 0 0 1 10.2 0l-1.4 1.4a5.3 5.3 0 0 0-7.4 0zM2.2 4.6a11.1 11.1 0 0 1 15.6 0l-1.4 1.4a9.1 9.1 0 0 0-12.8 0z" fill="currentColor"/></svg>
+                  <svg viewBox="0 0 28 14" aria-hidden="true"><rect x="1" y="1.5" width="23" height="11" rx="3.4" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1.3"/><rect x="3" y="3.5" width="15" height="7" rx="1.8" fill="currentColor"/><path d="M25.8 5.2v3.6c.8-.3 1.3-1 1.3-1.8s-.5-1.5-1.3-1.8z" fill="currentColor" fill-opacity=".55"/></svg>
+                  <span data-clock>Sun Dec 13&ensp;9:41 AM</span>
+                </span>
+              </div>
+              <div class="notch-mount" id="notch-showcase" data-notch="open"></div>
+            </div>
+            <div class="scene scene-display">
+              <div class="wallpaper"></div>
+              <div class="menubar">
+                <span class="menu-left"><b>Overhead</b><span>Edit</span><span>Window</span><span>Help</span></span>
+                <span class="menu-right"><span data-clock>Sun Dec 13&ensp;9:41 AM</span></span>
+              </div>
+              <div class="mac-window">
+                <div class="titlebar"><i></i><i></i><i></i><span>Overhead · Listening display</span></div>
+                <img src="overhead-listening-window.jpg" width="1720" height="1260" loading="lazy" alt="The Listening Display window: the clock, the album cover, the player card, and the current lyric">
+              </div>
+              <div class="notch-mount" id="notch-display" data-notch></div>
+            </div>
+            <div class="scene scene-lock">
+              <img src="overhead-lock.jpg" width="1580" height="1027" loading="lazy" alt="The lock screen with Overhead’s expanded player: the cover, the current lyric beside it, and the song card with the heart, playback and lyrics buttons">
+            </div>
+            <div class="scene scene-saver">
+              <img src="overhead-screensaver.jpg" width="1580" height="1027" loading="lazy" alt="Overhead’s Artwork and Lyrics screen saver: the cover over soft song colors, the current lyric, the song card, and a small date and time in the corner">
+            </div>
+            <div class="camera" aria-hidden="true"></div>
+          </div>
         </div>
-        <div class="stage">
-          <figure class="shot shot-notch">
-            <img src="overhead-hero.jpg" width="1866" height="843" fetchpriority="high" alt="Overhead’s expanded notch player showing Flower in a Hurricane, a scrubber, and playback controls">
-          </figure>
-          <figure class="shot shot-display">
-            <img src="overhead-listening.jpg" width="1466" height="1073" loading="lazy" alt="Listening Display with a large clock, album artwork, player controls, and the current lyric">
-          </figure>
-          <figure class="shot shot-lock">
-            <img src="overhead-lock.jpg" width="1580" height="1027" loading="lazy" alt="Expanded lock screen player with the cover, the current lyric beside it, and a song card with the heart, playback and lyrics buttons">
-          </figure>
-          <figure class="shot shot-saver">
-            <img src="overhead-screensaver.jpg" width="1580" height="1027" loading="lazy" alt="Artwork and Lyrics screen saver showing Flower in a Hurricane’s cover over soft song colors, the current lyric beside it, the song card below, and a small date and time in the corner">
-          </figure>
-        </div>
+        <div class="mac-base" aria-hidden="true"></div>
       </div>
 
-      <div class="tabs" role="group" aria-label="Choose a preview">
+      <div class="tabs" role="group" aria-label="Choose what the screen shows">
         <label for="shot-notch"><img src="overhead-hero.jpg" alt="" loading="lazy">Notch player</label>
-        <label for="shot-display"><img src="overhead-listening.jpg" alt="" loading="lazy">Listening Display</label>
+        <label for="shot-display"><img src="overhead-listening-window.jpg" alt="" loading="lazy">Listening Display</label>
         <label for="shot-lock"><img src="overhead-lock.jpg" alt="" loading="lazy">Lock screen</label>
         <label for="shot-saver"><img src="overhead-screensaver.jpg" alt="" loading="lazy">Screen saver</label>
       </div>
       <div class="captions">
-        <p class="caption caption-notch"><b>Notch player.</b> Hover to open the player, click to keep it open. The artwork and a live waveform show while it’s closed.</p>
-        <p class="caption caption-display"><b>Listening Display.</b> Artwork and synced lyrics on the whole screen. Click a line to jump to it.</p>
+        <p class="caption caption-notch"><b>Notch player.</b> Actual size on a 13-inch MacBook Air. Hover over it, or click to keep it open; it works, so try the buttons.</p>
+        <p class="caption caption-display"><b>Listening Display.</b> A window with the artwork, synced lyrics and the player. The notch keeps the cover and waveform while it’s closed.</p>
         <p class="caption caption-lock"><b>Lock screen.</b> Controls, artwork and lyrics while your Mac is locked. Lyrics stay on until you press the button again.</p>
         <p class="caption caption-saver"><b>Screen saver.</b> Artwork &amp; Lyrics, Full-Screen Artwork and Clock layouts, with a small clock in the corner.</p>
       </div>
     </section>
 
-    <section id="pages" class="section wrap" aria-labelledby="pages-title">
+    <section id="try" class="section wrap" aria-labelledby="try-title">
       <header class="section-head">
-        <h2 id="pages-title">One notch.<br><span>Everything a swipe away.</span></h2>
-        <p>Swipe over the open notch to move between music, weather, your calendar and the file shelf.</p>
+        <h2 id="try-title">Try the notch.<br><span>Hover, click, swipe.</span></h2>
+        <p class="hint-pointer">Point at the notch to open it, click to keep it open, and swipe sideways with two fingers to change pages.</p>
+        <p class="hint-touch">Tap the notch to open it, then swipe sideways to change pages.</p>
       </header>
-      <div class="pages">
-        <figure class="page-card">
-          <img src="overhead-notch-weather.png" width="680" height="564" loading="lazy" alt="Notch weather page with the current conditions, an hourly forecast and five days ahead">
-          <figcaption><b>Weather.</b> The hourly and five-day forecast, with rain chances.</figcaption>
-        </figure>
-        <div class="page-stack">
-          <figure class="page-card">
-            <img src="overhead-notch-calendar.png" width="680" height="400" loading="lazy" alt="Notch calendar page listing today’s and tomorrow’s events, with a Join button for a video call">
-            <figcaption><b>Calendar.</b> What’s next today and tomorrow, with one click to join a call.</figcaption>
-          </figure>
-          <figure class="page-card">
-            <img src="overhead-notch-shelf.png" width="680" height="298" loading="lazy" alt="Notch shelf holding four files">
-            <figcaption><b>Shelf.</b> Drop files into the notch, drag them back out or share them with AirDrop.</figcaption>
-          </figure>
+      <div class="crop">
+        <div class="pt">
+          <div class="wallpaper"></div>
+          <div class="menubar"></div>
+          <div class="camera" aria-hidden="true"></div>
+          <div class="notch-mount" id="notch-try" data-notch></div>
         </div>
       </div>
-      <p class="fineprint">Weather and calendar pages shown with sample data.</p>
+      <div class="page-buttons" role="group" aria-label="Notch pages">
+        <button type="button" data-notch-page="player" data-for="notch-try" aria-pressed="true">Music</button>
+        <button type="button" data-notch-page="weather" data-for="notch-try" aria-pressed="false">Weather</button>
+        <button type="button" data-notch-page="calendar" data-for="notch-try" aria-pressed="false">Calendar</button>
+        <button type="button" data-notch-page="shelf" data-for="notch-try" aria-pressed="false">Shelf</button>
+      </div>
+      <div class="page-captions" aria-live="polite">
+        <p data-caption-for="notch-try" data-page="player">Play, pause, skip and scrub. The cover and a live waveform stay beside the camera when it closes.</p>
+        <p data-caption-for="notch-try" data-page="weather" hidden>The hourly and five-day forecast, with rain chances, tinted to match the sky.</p>
+        <p data-caption-for="notch-try" data-page="calendar" hidden>What’s next today and tomorrow, with one click to join a call.</p>
+        <p data-caption-for="notch-try" data-page="shelf" hidden>Drop files on the notch, drag them back out, or share them with AirDrop.</p>
+      </div>
+      <p class="fineprint">The weather, calendar and shelf pages show sample data. Tracks after the first are samples.</p>
     </section>
 
     <section class="section wrap" aria-labelledby="tools-title">
@@ -164,6 +189,46 @@
       </div>
     </section>
 
+    <section id="feedback" class="section wrap" aria-labelledby="feedback-title">
+      <header class="section-head">
+        <h2 id="feedback-title">Found something?<br><span>Tell us.</span></h2>
+        <p>Report a bug or a glitch, suggest an idea, or share a comment or tip. Your note opens as a GitHub issue, ready to send. Sending it needs a free GitHub account.</p>
+      </header>
+      <form class="feedback" id="feedback-form" novalidate>
+        <fieldset class="kinds">
+          <legend class="sr-only">What kind of note is it?</legend>
+          <label><input type="radio" name="kind" value="bug" checked><span><b>Bug</b>Something doesn’t work</span></label>
+          <label><input type="radio" name="kind" value="glitch"><span><b>Glitch</b>Something looks wrong</span></label>
+          <label><input type="radio" name="kind" value="idea"><span><b>Idea</b>A feature or change</span></label>
+          <label><input type="radio" name="kind" value="comment"><span><b>Comment or tip</b>Anything else</span></label>
+        </fieldset>
+        <label class="field">
+          <span>Title</span>
+          <input name="title" type="text" maxlength="120" required placeholder="The lyrics button doesn’t respond on the lock screen">
+        </label>
+        <label class="field">
+          <span class="details-label" data-bug="What happened, and what did you expect?" data-glitch="What looks wrong, and where?" data-idea="What would you like Overhead to do?" data-comment="Your comment or tip">What happened, and what did you expect?</span>
+          <textarea name="details" rows="5" maxlength="4000" required></textarea>
+        </label>
+        <div class="field-row" data-for-kinds="bug glitch">
+          <label class="field">
+            <span>Overhead version <em>optional</em></span>
+            <input name="version" type="text" maxlength="20" placeholder="0.44.5 (Settings → About)">
+          </label>
+          <label class="field">
+            <span>Mac and macOS <em>optional</em></span>
+            <input name="mac" type="text" maxlength="80" placeholder="MacBook Air M3, macOS 26.1">
+          </label>
+        </div>
+        <p class="form-note" id="feedback-status" role="status"></p>
+        <div class="form-actions">
+          <button class="button dark" type="submit">Continue on GitHub <span aria-hidden="true">↗</span></button>
+          <a class="button light" href="https://github.com/happywarrior123/overhead/issues">See existing reports</a>
+        </div>
+        <p class="meta">Don’t include passwords or other private details: GitHub issues are public.</p>
+      </form>
+    </section>
+
     <section id="download" class="download wrap" aria-labelledby="download-title">
       <img class="download-icon" src="overhead-icon.png" width="76" height="76" loading="lazy" alt="">
       <h2 id="download-title">Get Overhead.<br><span>It’s free.</span></h2>
@@ -194,7 +259,7 @@
     <nav aria-label="Project links">
       <a href="https://github.com/happywarrior123/overhead">Source</a>
       <a href="https://github.com/happywarrior123/overhead/releases">Releases</a>
-      <a href="https://github.com/happywarrior123/overhead/issues">Feedback</a>
+      <a href="#feedback">Feedback</a>
     </nav>
   </footer>
 
@@ -215,6 +280,42 @@
         selection.selectAllChildren(command);
         status.textContent = "Command selected. Press Command-C to copy.";
       }
+    });
+  </script>
+  <script type="module">
+    // Turns the feedback form into a new GitHub issue, filled in from the matching issue form.
+    const form = document.querySelector("#feedback-form");
+    const status = document.querySelector("#feedback-status");
+    const label = form.querySelector(".details-label");
+    const extras = form.querySelector("[data-for-kinds]");
+    const templates = { bug: "bug.yml", glitch: "bug.yml", idea: "idea.yml", comment: "feedback.yml" };
+    const kind = () => form.elements.kind.value;
+    const update = () => {
+      label.textContent = label.dataset[kind()];
+      extras.hidden = !extras.dataset.forKinds.split(" ").includes(kind());
+    };
+    form.addEventListener("change", update);
+    update();
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const title = form.elements.title.value.trim();
+      const details = form.elements.details.value.trim();
+      if (!title || !details) {
+        status.textContent = !title ? "Add a short title first." : "Add a few words about it first.";
+        (!title ? form.elements.title : form.elements.details).focus();
+        return;
+      }
+      const url = new URL("https://github.com/happywarrior123/overhead/issues/new");
+      url.searchParams.set("template", templates[kind()]);
+      url.searchParams.set("title", (kind() === "glitch" ? "Glitch: " : "") + title);
+      url.searchParams.set("details", details);
+      if (!extras.hidden) {
+        const version = form.elements.version.value.trim(), mac = form.elements.mac.value.trim();
+        if (version) url.searchParams.set("version", version);
+        if (mac) url.searchParams.set("mac", mac);
+      }
+      status.textContent = "Opening GitHub. Check your note there, then press Create.";
+      window.open(url, "_blank", "noopener");
     });
   </script>
 </body>

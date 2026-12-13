@@ -1,0 +1,36 @@
+name: Bug or glitch
+description: Something in Overhead doesn't work, or looks wrong.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened?
+      description: What you did, what you saw, and what you expected instead. Screenshots or a short screen recording help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      description: Optional. Steps that show the problem, if you know them.
+      placeholder: |
+        1. Lock the Mac while music plays
+        2. Press the lyrics button
+  - type: input
+    id: version
+    attributes:
+      label: Overhead version
+      description: Optional. Shown in Overhead's Settings → About.
+      placeholder: "0.44.5"
+  - type: input
+    id: mac
+    attributes:
+      label: Mac and macOS version
+      description: Optional.
+      placeholder: MacBook Air M3, macOS 26.1
+  - type: input
+    id: player
+    attributes:
+      label: Music app
+      description: Optional. Which app was playing, if it matters (Spotify, Apple Music, a browser…).
