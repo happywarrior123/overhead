@@ -207,7 +207,7 @@ func runCommandLineTests() {
         _ = NSApplication.shared
         UserDefaults.standard.set(true,forKey:"notchArtworkBackground")
         let desk = Desk()
-        desk.track = Track(title:"Bestfriends",artist:"Sample artist",album:"Sample album",source:"Spotify",position:85,duration:132,playing:true)
+        desk.track = Track(title:"Flower in a Hurricane",artist:"Justice, Tame Impala, SZA & King Gizzard & the Lizard Wizard",album:"Flower in a Hurricane",source:"Spotify",position:85,duration:132,playing:true)
         desk.artwork = NSImage(size:NSSize(width:600,height:600),flipped:false) { rect in
             NSGradient(colors:[NSColor(red:0.15,green:0.25,blue:0.55,alpha:1),NSColor(red:0.75,green:0.78,blue:0.85,alpha:1)])?.draw(in:rect,angle:70)
             NSColor(white:0.1,alpha:1).setFill()
