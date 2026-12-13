@@ -38,10 +38,11 @@
           <a class="text-link" href="#features">See what it does <span aria-hidden="true">↘</span></a>
         </div>
         <p class="small compatibility">macOS 15 or later <span aria-hidden="true">·</span> Apple silicon <span aria-hidden="true">·</span> v0.43.8</p>
+        <a class="text-link terminal-jump" href="#terminal-install">Install from Terminal <span aria-hidden="true">↘</span></a>
       </div>
       <div class="hero-preview">
         <figure class="hero-frame">
-          <img src="overhead-hero.jpg" width="1440" height="650" fetchpriority="high" alt="Overhead’s expanded player showing Evening Session, a scrubber, and playback controls">
+          <img src="overhead-hero.jpg" width="1440" height="650" fetchpriority="high" alt="Overhead’s expanded player showing Flower in a Hurricane, a scrubber, and playback controls">
         </figure>
         <div class="preview-caption"><span>Expanded notch</span><span>Sample playback</span></div>
       </div>
@@ -72,11 +73,11 @@
           <figcaption><strong>Follow every line.</strong> Open the Listening Display for artwork and synchronized lyrics. Click a line to jump to it.</figcaption>
         </figure>
         <figure class="gallery-panel saver-panel">
-          <img src="overhead-screensaver.jpg" width="1460" height="876" loading="lazy" alt="Artwork and Lyrics screen saver showing a clock, track progress, and highlighted lyrics">
+          <img src="overhead-screensaver.jpg" width="1460" height="920" loading="lazy" alt="Artwork and Lyrics screen saver showing a clock, track progress, and highlighted lyrics">
           <figcaption><strong>Keep the artwork on screen.</strong> The bundled screen saver includes Artwork &amp; Lyrics, Full-Screen Artwork, and Clock layouts.</figcaption>
         </figure>
       </fieldset>
-      <p class="small gallery-note">Previews use sample media from an earlier Overhead build.</p>
+      <p class="small gallery-note">Demo track: “Flower in a Hurricane” by Justice featuring Tame Impala, SZA, and King Gizzard &amp; the Lizard Wizard. Artwork and lyric lines are illustrative.</p>
     </section>
 
     <section class="utilities wrap" aria-labelledby="tools-title">
@@ -107,7 +108,7 @@
         </details>
         <details>
           <summary>How do I install it?</summary>
-          <p>Download and unzip the app, then open Overhead.app. The download is ad-hoc signed. If macOS blocks it, follow the <a href="https://github.com/happywarrior123/overhead#build-from-source">local build instructions</a>. Use Settings → General → Setup and permissions to grant access for the features you use.</p>
+          <p>Use the Terminal installer below, or download and unzip the app and open Overhead.app. The download is ad-hoc signed. If macOS blocks it, follow the <a href="https://github.com/happywarrior123/overhead#build-from-source">local build instructions</a>. Use Settings → General → Setup and permissions to grant access for the features you use.</p>
         </details>
       </div>
     </section>
@@ -123,6 +124,18 @@
         </div>
         <a class="small text-link" href="https://github.com/happywarrior123/overhead/releases/tag/v0.43.8">Read the v0.43.8 release notes <span aria-hidden="true">↗</span></a>
       </div>
+      <section class="terminal" id="terminal-install" aria-labelledby="terminal-title">
+        <div>
+          <h3 id="terminal-title">Install with Terminal</h3>
+          <p>Paste this command into Terminal on an Apple silicon Mac running macOS 15 or later. It verifies the download, installs Overhead, and opens it.</p>
+        </div>
+        <div class="terminal-command">
+          <pre><code id="install-command">/bin/bash -c &#x27;f=$(mktemp -t overhead-install) &amp;&amp; /usr/bin/curl --proto =https --proto-redir =https -fsSL https://happywarrior123.github.io/overhead/install.sh -o &quot;$f&quot; &amp;&amp; /bin/bash &quot;$f&quot;; result=$?; rm -f -- &quot;$f&quot;; exit &quot;$result&quot;&#x27;</code></pre>
+          <button class="button secondary" id="copy-command" type="button" hidden>Copy command</button>
+        </div>
+        <p class="small" id="copy-status" role="status"></p>
+        <p class="small">macOS may ask for permission when you enable certain features. <a href="install.sh">View the installer script</a>.</p>
+      </section>
     </section>
   </main>
 
@@ -134,5 +147,22 @@
       <a href="https://github.com/happywarrior123/overhead/issues">Feedback</a>
     </nav>
   </footer>
+  <script type="module">
+    const command = document.querySelector("#install-command");
+    const copyButton = document.querySelector("#copy-command");
+    const status = document.querySelector("#copy-status");
+
+    copyButton.hidden = false;
+    copyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(command.textContent);
+        status.textContent = "Command copied.";
+      } catch {
+        const selection = window.getSelection();
+        selection.selectAllChildren(command);
+        status.textContent = "Command selected. Press Command-C to copy.";
+      }
+    });
+  </script>
 </body>
 </html>
