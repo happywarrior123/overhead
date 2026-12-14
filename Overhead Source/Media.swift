@@ -34,10 +34,6 @@ struct Track: Equatable {
     static let otherMediaApps: Set<String> = ["com.apple.podcasts","com.apple.TV","com.apple.QuickTimePlayerX","com.apple.iBooksX",
                                               "com.apple.audible","com.colliderli.iina","org.videolan.vlc","com.firecore.infuse",
                                               "com.netflix.Netflix","com.pocketcasts.mac","au.com.shiftyjelly.PocketCasts","com.overcast.macos"]
-    var motionAlbum: String {
-        guard !album.isEmpty else {return ""}
-        return [source,album,cover.isEmpty ? artist : cover].joined(separator:"\u{001F}")
-    }
 }
 
 /// Without the system Now Playing session: the source that's playing, else the first one with a

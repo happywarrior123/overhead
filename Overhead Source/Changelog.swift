@@ -11,6 +11,11 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version:"0.45.0",date:"December 13, 2026",notes:[
+            "The Listening Display is gone: its window, the Listening Display item in the notch's right-click menu, and the Listening display choice for the player's left button (it changes to Shuffle).",
+            "Settings it alone used are gone too: Widgets, Animated Artwork (album motion videos) and Device Glyph in Media Player. Glass Card, Card Position and Depth Effect now sit under Screen Saver Card, since the screen saver uses them.",
+            "Clicking the artwork in the notch still brings the app that's playing to the front.",
+        ]),
         Entry(version:"0.44.5",date:"December 13, 2026",notes:[
             "On the lock screen, the lyrics view stays on until you press the lyrics button again: clicking the background no longer closes it, and it's still on at the next lock.",
             "Songs without lyrics keep the lyrics view and say so, instead of switching to the full cover.",

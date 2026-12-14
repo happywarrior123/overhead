@@ -8,11 +8,11 @@
 
 <p align="center">
   Hover at the top of your display to see what’s playing.<br>
-  Open the Listening Display when the song deserves the whole screen.
+  Lyrics follow along in the notch, on the lock screen and in the screen saver.
 </p>
 
 <p align="center">
-  <a href="https://github.com/happywarrior123/overhead/releases/download/v0.44.5/Overhead-0.44.5-Mac-arm64.zip"><strong>↓ Download for Mac</strong></a>
+  <a href="https://github.com/happywarrior123/overhead/releases/download/v0.45.0/Overhead-0.45.0-Mac-arm64.zip"><strong>↓ Download for Mac</strong></a>
   &nbsp;·&nbsp;
   <a href="#install-from-terminal">Install from Terminal</a>
   &nbsp;·&nbsp;
@@ -21,10 +21,10 @@
   <a href="#build-from-source">Build from source</a>
 </p>
 
-<p align="center"><sub>v0.44.5 &nbsp;·&nbsp; macOS 15 or later &nbsp;·&nbsp; Apple silicon download</sub></p>
+<p align="center"><sub>v0.45.0 &nbsp;·&nbsp; macOS 15 or later &nbsp;·&nbsp; Apple silicon download</sub></p>
 
 <p align="center">
-  <img src="overhead-hero.jpg" width="100%" alt="Overhead’s expanded notch player showing Flower in a Hurricane, a scrubber, a waveform, and playback controls">
+  <img src="overhead-hero.jpg" width="100%" alt="Overhead’s open notch at the top of a MacBook Air screen: Flower in a Hurricane, the timeline, shuffle and playback controls, and the current lyric">
 </p>
 
 ## Features
@@ -36,17 +36,13 @@ Hover over the notch to reveal playback controls, then click to pin it open. **S
 **Automatic** mode follows the macOS Now Playing session, including compatible players such as Apple Music, Spotify, Podcasts, and browsers. Play, pause, skip, and scrub from the notch. Use shuffle and repeat, and like songs in Spotify or favorite them in Apple Music, with no accounts to connect. Local audio files can play directly in Overhead.
 
 <p align="center">
-  <img src="overhead-compact.png" width="320" alt="Overhead’s collapsed notch with the cover art and four waveform bars">
+  <img src="overhead-compact.png" width="320" alt="Overhead’s closed notch with the cover art and a waveform beside the camera">
   <br><sub>The compact notch while a track is playing</sub>
 </p>
 
-### Follow the lyrics or fill the screen
+### Follow the lyrics
 
-The **Listening Display** pairs album art with a clock, playback controls, and synchronized lyrics. Click a lyric line to seek to it. Overhead can look up synced lyrics or load an LRC file you provide. Word highlighting uses detailed timing when available.
-
-<p align="center">
-  <img src="overhead-listening.jpg" width="100%" alt="Overhead’s Listening Display with a large clock, album artwork, player controls, and a highlighted lyric">
-</p>
+Synchronized lyrics show under the player in the notch, on the lock screen, and in the screen saver. Overhead can look up synced lyrics or load an LRC file you provide. Word highlighting uses detailed timing when available.
 
 ### Keep the essentials within reach
 
@@ -60,7 +56,13 @@ The **Listening Display** pairs album art with a clock, playback controls, and s
 
 ### On the lock screen and beyond
 
-The optional **Lock Screen Player** puts music controls, artwork, and lyrics around the system clock. Choose which battery, headphone, and weather widgets appear. The bundled **screen saver** offers Artwork & Lyrics, Full-Screen Artwork, and Clock layouts.
+The optional **Lock Screen Player** puts music controls, artwork, and lyrics around the system clock. Choose which battery, headphone, and weather widgets appear.
+
+<p align="center">
+  <img src="docs/overhead-lock.jpg" width="100%" alt="The lock screen with Overhead’s expanded player: the cover, the current lyric beside it, and the song card">
+</p>
+
+ The bundled **screen saver** offers Artwork & Lyrics, Full-Screen Artwork, and Clock layouts.
 
 <p align="center">
   <img src="overhead-screensaver.jpg" width="100%" alt="Overhead’s Artwork &amp; Lyrics screen saver with album artwork over soft song colors, the current lyric, the song card, and a small corner clock">
@@ -82,7 +84,7 @@ The installer verifies the download, installs the app, and opens it. In Overhead
 
 ### Download the ZIP
 
-1. [Download the Mac app ZIP](https://github.com/happywarrior123/overhead/releases/download/v0.44.5/Overhead-0.44.5-Mac-arm64.zip) and extract it.
+1. [Download the Mac app ZIP](https://github.com/happywarrior123/overhead/releases/download/v0.45.0/Overhead-0.45.0-Mac-arm64.zip) and extract it.
 2. Open **Overhead.app** on an Apple silicon Mac running macOS 15 or later. The bundled build is ad-hoc signed. If macOS blocks the downloaded copy, build it locally using the steps below.
 3. Use the menu bar icon or hover over the notch. Open **Overhead → Settings → General → Setup and permissions** to configure the features you use.
 4. Start a song in your usual player. Overhead defaults to **Automatic** and follows supported Now Playing sessions.
@@ -101,7 +103,7 @@ The installer verifies the download, installs the app, and opens it. In Overhead
 
 ## Build from source
 
-Browse [Overhead Source](Overhead%20Source/) for the Swift and Objective-C code, tests, icons, screen saver, Now Playing helper, and Chrome extension. The [development ZIP](https://github.com/happywarrior123/overhead/releases/download/v0.44.5/Overhead-0.44.5-Mac-Development.zip) bundles the same source with the built app and setup notes.
+Browse [Overhead Source](Overhead%20Source/) for the Swift and Objective-C code, tests, icons, screen saver, Now Playing helper, and Chrome extension. The [development ZIP](https://github.com/happywarrior123/overhead/releases/download/v0.45.0/Overhead-0.45.0-Mac-Development.zip) bundles the same source with the built app and setup notes.
 
 Install Xcode with a macOS 26 or newer SDK and select it as your active developer directory. From a terminal, run:
 

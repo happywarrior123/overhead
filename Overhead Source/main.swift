@@ -15,7 +15,7 @@ extension NSScreen {
 final class Delegate: NSObject, NSApplicationDelegate {
     let m = Desk()
     let updates = OverheadUpdates()
-    var panel: Panel!, stage: NSWindow?, setup: NSWindow?, settings: NSWindow?, status: NSStatusItem!, screen: NSScreen?
+    var panel: Panel!, setup: NSWindow?, settings: NSWindow?, status: NSStatusItem!, screen: NSScreen?
     enum Presentation: Equatable { case closed, hover, pinned }
     var presentation = Presentation.closed
     var hover = NotchHover()
@@ -75,8 +75,14 @@ final class Delegate: NSObject, NSApplicationDelegate {
             DispatchQueue.global(qos:.utility).async {ScreenSaverInstall.refresh()}
         }
         let defaults = UserDefaults.standard
-        if defaults.string(forKey:"leftPlayerButton") == PlayerShortcut.previous.rawValue {
+        // "Previous track" is already a transport button, and the Listening Display is gone (0.45.0).
+        if [PlayerShortcut.previous.rawValue,"Listening display"].contains(defaults.string(forKey:"leftPlayerButton")) {
             defaults.set(PlayerShortcut.shuffle.rawValue,forKey:"leftPlayerButton")
+        }
+        // Settings that only the Listening Display used (removed in 0.45.0), including its album
+        // motion-video bookmarks.
+        for key in ["ambientArt","stageWidgets","stageLyricsLayout","animatedArtwork","deviceGlyph","albumMotionBookmarks"] {
+            defaults.removeObject(forKey:key)
         }
         status = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
         status.button?.image = NSImage(systemSymbolName:"rectangle.topthird.inset.filled",accessibilityDescription:"Open Overhead")
@@ -101,7 +107,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
             }
             return event
         }
-        m.onExpand = { [weak self] in self?.toggle() }; m.onStage = { [weak self] in self?.showStage() }
+        m.onExpand = { [weak self] in self?.toggle() }
         m.onSetup = { [weak self] in self?.showSetup() }
         m.onSettings = { [weak self] in self?.showSettings() }
         m.notchHUDAnchor = { [weak self] in

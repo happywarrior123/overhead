@@ -274,7 +274,7 @@ extension Delegate {
             let installed = expected.map {name in NSWorkspace.shared.urlForApplication(withBundleIdentifier:
                 ["Music":"com.apple.Music","Spotify":"com.spotify.client","Google Chrome":"com.google.Chrome"][name]!) != nil} ?? true
             let name = track.title.isEmpty ? nil : m.playingAppName
-            print("\(track.source.isEmpty ? "Nothing playing" : track.source): \(name ?? "Listening display / nothing")\(installed ? "" : " (not installed)")")
+            print("\(track.source.isEmpty ? "Nothing playing" : track.source): \(name ?? "nothing")\(installed ? "" : " (not installed)")")
             if installed && name != expected {failures += 1}
         }
         exit(failures == 0 ? 0 : 1)
@@ -812,7 +812,7 @@ extension Delegate {
         return true
     }
     if let i = CommandLine.arguments.firstIndex(of:"--site-render"),CommandLine.arguments.indices.contains(i+2) {
-        // Website screenshots: the screen saver, the listening display and the lock screen with a given cover.
+        // Website screenshots: the screen saver, the lock screen and the notch (closed and open) with a given cover.
         isRunningUITest = true
         let folder = URL(fileURLWithPath:CommandLine.arguments[i+1])
         guard let cover = NSImage(contentsOfFile:CommandLine.arguments[i+2]) else {exit(97)}
@@ -836,24 +836,31 @@ extension Delegate {
             OverheadUpdateSaverPreview(saver,m.saverSnapshot(includeMedia:true,layout:layout))
             png(saver,"site-saver-\(layout.rawValue).png")
         }
-        let host = NSHostingView(rootView:Stage(m:m))
-        // The Listening Display's window size (AppWindows.showStage).
-        host.frame = NSRect(x:0,y:0,width:860,height:630)
-        let stageWindow = NSWindow(contentRect:host.frame,styleMask:.borderless,backing:.buffered,defer:false)
-        stageWindow.contentView = host
-        DispatchQueue.main.asyncAfter(deadline:.now()+1.0) {
-            host.layoutSubtreeIfNeeded()
-            png(host,"site-listening.png")
-            // The expanded lock screen player with lyrics on, over the frosted cover, without the
-            // widget row (it would show this Mac's own weather and battery).
-            UserDefaults.standard.set(false,forKey:LockScreenPrefs.widgets)
-            UserDefaults.standard.set("Wallpaper",forKey:LockScreenPrefs.backdrop)
-            if let lock = LockScreenPlayer.preview(desk:self.m,layout:.lyrics,backdrop:false),
-               let tiff = lock.tiffRepresentation,let rep = NSBitmapImageRep(data:tiff) {
-                try? rep.representation(using:.png,properties:[:])?.write(to:folder.appendingPathComponent("site-lock.png"))
+        // The expanded lock screen player with lyrics on, over the frosted cover, without the
+        // widget row (it would show this Mac's own weather and battery).
+        UserDefaults.standard.set(false,forKey:LockScreenPrefs.widgets)
+        UserDefaults.standard.set("Wallpaper",forKey:LockScreenPrefs.backdrop)
+        if let lock = LockScreenPlayer.preview(desk:m,layout:.lyrics,backdrop:false),
+           let tiff = lock.tiffRepresentation,let rep = NSBitmapImageRep(data:tiff) {
+            try? rep.representation(using:.png,properties:[:])?.write(to:folder.appendingPathComponent("site-lock.png"))
+        }
+        // The notch itself, as it is on screen: closed with the cover and waveform beside the
+        // camera, then open on the player. (The camera isn't in the window; the notch is black there.)
+        UserDefaults.standard.set("Dark",forKey:"theme")
+        UserDefaults.standard.set(false,forKey:"notchArtworkBackground")
+        m.notchPage = .player
+        m.compactMediaVisible = true
+        showingMedia = true
+        draw()
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.8) {
+            if let view = self.panel.contentView {png(view,"site-notch-closed.png")}
+            self.setPresentation(.pinned)
+            self.draw()
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.9) {
+                if let view = self.panel.contentView {png(view,"site-notch-open.png")}
+                _ = saverWindow
+                exit(0)
             }
-            _ = saverWindow; _ = stageWindow
-            exit(0)
         }
         return true
     }
@@ -958,16 +965,8 @@ extension Delegate {
                 ["overhead.brightnessHUD",LevelHUDController.sideIdentifier.rawValue].contains($0.identifier?.rawValue ?? "")
                     && $0.isVisible && !$0.ignoresMouseEvents && !$0.canBecomeKey
             }) else {exit(13)}
-            self.showStage();guard let stage = self.stage,stage.isVisible,let content = stage.contentView else {exit(5)}
             if CommandLine.arguments.contains("--sample-track") {
-                let url = URL(fileURLWithPath:CommandLine.arguments[i+1])
-                DispatchQueue.main.asyncAfter(deadline:.now()+0.18) {
-                    if let bitmap = content.bitmapImageRepForCachingDisplay(in:content.bounds) {
-                        content.cacheDisplay(in:content.bounds,to:bitmap)
-                        try? bitmap.representation(using:.png,properties:[:])?.write(to:url.deletingPathExtension().appendingPathExtension("stage.png"))
-                    }
-                    self.verifyNotchMotion(geometry:geometry)
-                }
+                DispatchQueue.main.asyncAfter(deadline:.now()+0.18) {self.verifyNotchMotion(geometry:geometry)}
                 return
             }
             self.finishUITest(geometry:geometry)

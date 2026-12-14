@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import Combine
 
-/// Overhead's other windows: setup, settings, the listening display and the screen saver preview.
+/// Overhead's other windows: setup, settings and the screen saver preview.
 extension Delegate {
     func showSetup() {
         if setup == nil {
@@ -37,15 +37,6 @@ extension Delegate {
         dismiss()
         NSApp.activate(ignoringOtherApps:true)
         settings?.makeKeyAndOrderFront(nil)
-    }
-
-    func showStage(){
-        if stage == nil {
-            stage = NSWindow(contentRect:NSRect(x:0,y:0,width:860,height:630),styleMask:[.titled,.closable,.resizable,.miniaturizable],backing:.buffered,defer:false)
-            stage?.title = "Overhead · Listening display"; stage?.isReleasedWhenClosed = false; stage?.contentView = NSHostingView(rootView:Stage(m:m)); stage?.center()
-            if let stage {releaseOnClose(stage) { [weak self] in self?.stage = nil }}
-        }
-        dismiss(); NSApp.activate(ignoringOtherApps:true); stage?.makeKeyAndOrderFront(nil)
     }
 
     /// A closed window is let go (its views otherwise keep updating and holding images in the

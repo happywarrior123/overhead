@@ -2,8 +2,8 @@
 set -euo pipefail
 umask 077
 
-release_url='https://github.com/happywarrior123/overhead/releases/download/v0.44.5/Overhead-0.44.5-Mac-arm64.zip'
-release_sha256='5099dafab0916779a045043bb058b965248cd60b2145b6cab3cc7e3da80aa2e4'
+release_url='https://github.com/happywarrior123/overhead/releases/download/v0.45.0/Overhead-0.45.0-Mac-arm64.zip'
+release_sha256='903f64f9a88805c4b9fb4f940076c483ad46d4bf7df8221598bf5ed4f6eec5a7'
 bundle_id='local.finch.desktop'
 
 fail() {

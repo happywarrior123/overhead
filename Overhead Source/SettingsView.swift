@@ -41,7 +41,6 @@ struct SettingsView: View {
     @AppStorage("accessoryOverlay") private var accessoryOverlay = true
     @AppStorage("listeningModeOverlay") private var listeningModeOverlay = true
     @AppStorage("accessoryOverlayDuration") private var accessoryOverlayDuration = 2.0
-    @AppStorage("deviceGlyph") private var deviceGlyph = true
     @AppStorage("spatialAccessoryGlyph") private var spatialAccessoryGlyph = false
     @AppStorage("focusOverlay") private var focusOverlay = false
     @AppStorage("focusAllowSensory") private var focusAllowSensory = true
@@ -56,11 +55,9 @@ struct SettingsView: View {
     @AppStorage("chargerOverlayDuration") private var chargerOverlayDuration = 2.0
     @AppStorage("stageGlassCard") private var stageGlassCard = true
     @AppStorage("stageGlassStyle") private var stageGlassStyle = "Frosted"
-    @AppStorage("stageWidgets") private var stageWidgets = true
     @AppStorage("heartSongColor") private var heartSongColor = false
     @AppStorage("explicitTrackTag") private var explicitTrackTag = true
     @AppStorage("explicitSongColor") private var explicitSongColor = false
-    @AppStorage("animatedArtwork") private var animatedArtwork = true
     @AppStorage("sensorySongColor") private var sensorySongColor = false
     @AppStorage("stageCardPosition") private var stageCardPosition = 0.0
     @AppStorage("stageDepth") private var stageDepth = false
@@ -490,7 +487,6 @@ struct SettingsView: View {
             group {
                 settingToggle("Explicit Tag",isOn:$explicitTrackTag)
                 if explicitTrackTag {settingToggle("Explicit Color Match",isOn:$explicitSongColor)}
-                settingToggle("Animated Artwork",isOn:$animatedArtwork)
                 settingToggle("Heart Match Song Color",isOn:$heartSongColor)
             }
             heading("Spotify Account (Optional)")
@@ -758,7 +754,7 @@ struct SettingsView: View {
             }
             heading("Sounds")
             sounds
-            heading("Listening Display and Screen Saver")
+            heading("Screen Saver Card")
             group {
                 settingToggle("Glass Card",isOn:$stageGlassCard)
                 if stageGlassCard {
@@ -767,11 +763,9 @@ struct SettingsView: View {
                         Text("Frosted").tag("Frosted")
                     }.pickerStyle(.segmented)
                     Slider(value:$stageCardPosition,in:-60...60,step:3) {Text("Card Position")}
-                        .help("Move the card lower or higher in the Listening Display and screen saver.")
+                        .help("Move the card lower or higher in the screen saver.")
                 }
-                settingToggle("Widgets",isOn:$stageWidgets)
                 settingToggle("Depth Effect",isOn:$stageDepth)
-                Button("Open Listening Display"){desk.onStage?()}
             }
             heading("Playback")
             group {
@@ -823,16 +817,13 @@ struct SettingsView: View {
                          "Mode alerts appear when the connected AirPods expose their listening mode to macOS audio apps.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                settingToggle("Device Glyph in Media Player",isOn:$deviceGlyph)
-                if deviceGlyph {
-                    settingToggle("3D AirPods Glyph",isOn:$spatialAccessoryGlyph)
-                    if spatialAccessoryGlyph {
-                        HStack(spacing:18) {
-                            AccessoryGlyph(symbol:"airpods",spatial:true,size:27)
-                            AccessoryGlyph(symbol:"airpods.pro",spatial:true,size:27)
-                            AccessoryGlyph(symbol:"airpods.max",spatial:true,size:27)
-                        }.accessibilityLabel("AirPods, AirPods Pro, and AirPods Max glyph previews")
-                    }
+                settingToggle("3D AirPods Glyph",isOn:$spatialAccessoryGlyph)
+                if spatialAccessoryGlyph {
+                    HStack(spacing:18) {
+                        AccessoryGlyph(symbol:"airpods",spatial:true,size:27)
+                        AccessoryGlyph(symbol:"airpods.pro",spatial:true,size:27)
+                        AccessoryGlyph(symbol:"airpods.max",spatial:true,size:27)
+                    }.accessibilityLabel("AirPods, AirPods Pro, and AirPods Max glyph previews")
                 }
                 if accessoryOverlay {
                     Picker("Accessory Style",selection:$accessoryStyle) {

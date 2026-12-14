@@ -72,7 +72,7 @@ final class Desk: ObservableObject {
     /// Called right away, not through the run loop: while a slider is held the run loop is in
     /// event-tracking mode, and run-loop-scheduled updates wait until it's let go.
     var onNotchScaleChange: (() -> Void)?
-    /// Lyrics under the controls in the open notch (the Listening Display and lock screen have their own).
+    /// Lyrics under the controls in the open notch (the lock screen and screen saver have their own).
     @Published var notchLyrics = UserDefaults.standard.object(forKey:"notchLyrics") as? Bool ?? true {
         didSet {UserDefaults.standard.set(notchLyrics,forKey:"notchLyrics")}
     }
@@ -275,7 +275,7 @@ final class Desk: ObservableObject {
     var pending = false, lines = [Line](), lyricTask: Task<Void,Never>?, artTask: Task<Void,Never>?
     var activity: NSObjectProtocol?, localTitle = "", weatherID = UUID()
     var awakeWindow = PlaybackAwakeWindow()
-    var onExpand: (() -> Void)?, onStage: (() -> Void)?
+    var onExpand: (() -> Void)?
     var onSaverPreview: ((SaverLayout) -> Void)?
     func start() {
         corners.update(rounded)
@@ -354,12 +354,11 @@ final class Desk: ObservableObject {
             "edgeBrightnessHUD","brightnessStyle","volumeStyle","chargerStyle","hoverNotch","theme",
             "leftPlayerButton","syllableTiming","saverWidgets","saverLayout","saverArtworkMotion",
             "glassTint","overlayDuration","brightnessPercent","volumePercent","replaceSystemHUD","brightnessOverlay","volumeOverlay","chargerOverlay",
-            "outputOverlay","accessoryOverlay","accessoryOverlayDuration","deviceGlyph","focusOverlay",
+            "outputOverlay","accessoryOverlay","accessoryOverlayDuration","focusOverlay",
             "focusAllowSensory","focusAllowBattery","focusAllowAccessories","focusWidget","notchWeather",
-            "overlayLabel","chargerOverlayDuration","stageGlassCard","stageGlassStyle","stageWidgets",
-            "ambientArt",
+            "overlayLabel","chargerOverlayDuration","stageGlassCard","stageGlassStyle",
             "lockSound","unlockSound","lockSoundVolume",
-            "hideFromCapture","mediaPlayer","liveWaveform","heartSongColor","sensorySongColor","animatedArtwork",
+            "hideFromCapture","mediaPlayer","liveWaveform","heartSongColor","sensorySongColor",
             "stageCardPosition","stageDepth","weatherDetailed","weatherUnit","notchShelf","shelfOpensOnDrag","notchMirror","mirrorCenterStage","defaultPlayer","notchCalendar","calendarDays","hideSystemNowPlaying",
             "eqEnabled","accessoryStyle","backgroundBlur","spatialAccessoryGlyph","listeningModeOverlay",
             "systemPlayback","explicitTrackTag","explicitSongColor","automaticUpdateChecks","releaseFeed",

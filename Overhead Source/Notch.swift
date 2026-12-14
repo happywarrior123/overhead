@@ -574,7 +574,6 @@ struct NotchMenuItems: View {
             desk.setSilence(!desk.silenceEnabled)
         }
         Divider()
-        Button("Listening Display") {desk.onStage?()}
         Button("Settings…") {desk.onSettings?()}
     }
 }

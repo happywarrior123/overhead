@@ -3,7 +3,7 @@ import AVKit
 import UniformTypeIdentifiers
 
 enum PlayerShortcut: String, CaseIterable, Identifiable {
-    case previous = "Previous track", lyrics = "Toggle lyrics", display = "Listening display"
+    case previous = "Previous track", lyrics = "Toggle lyrics"
     case heart = "Heart", shuffle = "Shuffle", repeatTrack = "Repeat", none = "None"
     var id: String { rawValue }
     var hasSideIcon: Bool {self != .previous && self != .none}
@@ -11,7 +11,6 @@ enum PlayerShortcut: String, CaseIterable, Identifiable {
         switch self {
         case .previous: "backward.fill"
         case .lyrics: "quote.bubble"
-        case .display: "rectangle.expand.vertical"
         case .shuffle: "shuffle"
         case .heart: "heart"
         case .repeatTrack: "repeat"
@@ -22,7 +21,6 @@ enum PlayerShortcut: String, CaseIterable, Identifiable {
         switch self {
         case .previous: desk.control("previous track")
         case .lyrics: desk.lyrics.toggle()
-        case .display: desk.onStage?()
         case .shuffle: desk.toggleShuffle()
         case .heart: desk.toggleFavorite()
         case .repeatTrack: desk.cycleRepeat()
@@ -51,86 +49,6 @@ enum PlayerShortcut: String, CaseIterable, Identifiable {
         case .lyrics: desk.lyrics
         default: false
         }
-    }
-}
-
-struct MotionBackground: NSViewRepresentable {
-    var player: AVPlayer
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        view.wantsLayer = true
-        let layer = AVPlayerLayer(player: player)
-        layer.videoGravity = .resizeAspectFill
-        view.layer = layer
-        return view
-    }
-    func updateNSView(_ view: NSView, context: Context) {
-        (view.layer as? AVPlayerLayer)?.player = player
-    }
-}
-
-final class MotionPlayer: ObservableObject {
-    let player = AVQueuePlayer()
-    private var looper: AVPlayerLooper?
-    private let preference = "albumMotionBookmarks"
-    private var album = ""
-    @Published private(set) var message: String?
-    @Published private(set) var clip: String?
-    init() { player.isMuted = true }
-
-    func selectAlbum(_ key: String) {
-        album = key
-        let bookmarks = UserDefaults.standard.dictionary(forKey:preference) as? [String:Data] ?? [:]
-        guard let data = bookmarks[key] else {setVideo(nil);return}
-        do {
-            var stale = false
-            let url = try URL(resolvingBookmarkData:data,options:[.withoutUI],relativeTo:nil,bookmarkDataIsStale:&stale)
-            guard FileManager.default.isReadableFile(atPath:url.path) else {throw CocoaError(.fileReadNoSuchFile)}
-            setVideo(url)
-            if stale {try save(url)}
-        } catch {
-            setVideo(nil)
-            message = "Choose a new motion video to replace the unavailable file."
-        }
-    }
-
-    func choose(playing: Bool) {
-        let picker = NSOpenPanel()
-        picker.message = album.isEmpty ? "Choose a background video for tracks without album information." :
-            "Choose a background video for this album."
-        picker.allowedContentTypes = [.movie]
-        guard picker.runModal() == .OK, let url = picker.url else { return }
-        do {
-            try save(url)
-            setVideo(url)
-            sync(playing:playing)
-        } catch {message = error.localizedDescription}
-    }
-
-    func clear() {
-        var bookmarks = UserDefaults.standard.dictionary(forKey:preference) as? [String:Data] ?? [:]
-        bookmarks.removeValue(forKey:album)
-        UserDefaults.standard.set(bookmarks,forKey:preference)
-        setVideo(nil)
-    }
-
-    private func save(_ url: URL) throws {
-        var bookmarks = UserDefaults.standard.dictionary(forKey:preference) as? [String:Data] ?? [:]
-        bookmarks[album] = try url.bookmarkData(options:.minimalBookmark,includingResourceValuesForKeys:nil,relativeTo:nil)
-        UserDefaults.standard.set(bookmarks,forKey:preference)
-    }
-
-    private func setVideo(_ url: URL?) {
-        player.pause()
-        looper?.disableLooping()
-        looper = nil
-        player.removeAllItems()
-        if let url {looper = AVPlayerLooper(player:player,templateItem:AVPlayerItem(url:url))}
-        clip = url?.lastPathComponent
-        message = nil
-    }
-    func sync(playing: Bool) {
-        if playing, clip != nil { player.play() } else { player.pause() }
     }
 }
 

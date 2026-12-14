@@ -48,12 +48,11 @@ struct ReferencePlayer: View {
     @ObservedObject var desk: Desk
     var cameraHeight: CGFloat = 0
     var cameraArtworkSide: CGFloat = 48
-    var card = false
     var drawsShell = true
     /// Above the macOS lock screen: only playback controls. Settings, the output picker and the
     /// context menu are hidden because their windows can't appear over the lock screen.
     var lockScreen = false
-    /// When set, tapping the artwork calls this instead of opening the listening display.
+    /// When set, tapping the artwork calls this instead of opening the app that's playing.
     var onArtworkTap: (() -> Void)?
     /// The artwork is shown large elsewhere, so the small cover in the track row is left out.
     var hidesArtwork = false
@@ -69,31 +68,25 @@ struct ReferencePlayer: View {
     @AppStorage("theme") private var theme = "Dark"
     @AppStorage("glassTint") private var glassTint = 0.37
     @AppStorage("notchWeather") private var notchWeather = true
-    @AppStorage("stageGlassStyle") private var stageGlassStyle = "Frosted"
-    @AppStorage("deviceGlyph") private var deviceGlyph = true
-    @AppStorage("spatialAccessoryGlyph") private var spatialAccessoryGlyph = false
     @AppStorage("heartSongColor") private var heartSongColor = false
     @AppStorage("explicitTrackTag") private var explicitTrackTag = true
     @AppStorage("explicitSongColor") private var explicitSongColor = false
     @AppStorage("sensorySongColor") private var sensorySongColor = false
-    @State private var showOutput = false
-    @State private var audioOutputs = [Output]()
-    @State private var currentOutput = OutputState()
     @State private var scrubPreview: Double?
-    private var appearance: PlayerAppearance { card ? .glass : PlayerAppearance(rawValue:theme) ?? .dark }
+    private var appearance: PlayerAppearance { PlayerAppearance(rawValue:theme) ?? .dark }
     private var hasTrack: Bool { !desk.track.title.isEmpty }
-    private var hasLyrics: Bool { !card && desk.lyrics && desk.notchLyrics && hasTrack && !desk.lyric.isEmpty }
+    private var hasLyrics: Bool { desk.lyrics && desk.notchLyrics && hasTrack && !desk.lyric.isEmpty }
     /// The weather page always sits on its sky, so it's drawn light-on-dark in every theme.
     private var onSky: Bool { weatherOpen && desk.forecast != nil }
     private var foreground: Color { appearance == .light && !onSky ? .black : .white }
-    private var weatherOpen: Bool { !card && !lockScreen && notchWeather && desk.showingWeather }
-    private var mirrorShowing: Bool { desk.mirrorOn && !card && !lockScreen && cameraHeight > 0 }
-    private var shelfOpen: Bool { !card && !lockScreen && desk.notchPage == .shelf && desk.notchPages.contains(.shelf) }
+    private var weatherOpen: Bool { !lockScreen && notchWeather && desk.showingWeather }
+    private var mirrorShowing: Bool { desk.mirrorOn && !lockScreen && cameraHeight > 0 }
+    private var shelfOpen: Bool { !lockScreen && desk.notchPage == .shelf && desk.notchPages.contains(.shelf) }
 
     var body: some View {
-        let shape = AttachedPlayerShape(attached: !card && cameraHeight > 0)
-        VStack(spacing:card || lockScreen ? 8 : 6) {
-            if !card,!lockScreen,desk.notchPage == .calendar,desk.notchPages.contains(.calendar) {
+        let shape = AttachedPlayerShape(attached: cameraHeight > 0)
+        VStack(spacing:lockScreen ? 8 : 6) {
+            if !lockScreen,desk.notchPage == .calendar,desk.notchPages.contains(.calendar) {
                 NotchCalendarView(calendar:upcoming,foreground:foreground)
                     .padding(.top,cameraHeight > 0 ? 12 : 0)
             } else if shelfOpen {
@@ -103,17 +96,17 @@ struct ReferencePlayer: View {
                 NotchWeatherView(forecast:desk.forecast,status:desk.weather,showPlayer:cameraHeight > 0 ? nil : {desk.showNotchWeather(false)},
                                  openSettings:{desk.onSettings?()},foreground:foreground)
                     .padding(.top,cameraHeight > 0 ? 12 : 0)
-            } else if card || desk.mediaPlayer {
+            } else if desk.mediaPlayer {
                 // Beside the mirror the notch is wider, so the song title would sit under the camera:
                 // the player moves just below it instead.
                 if mirrorShowing {Color.clear.frame(height:14)}
                 trackRow
                 timeline
                 transport
-                if let indicator = desk.hud, !card {
+                if let indicator = desk.hud {
                     IndicatorView(indicator:indicator,foreground:foreground,defaultShowName:true,
                                   accent:sensorySongColor && indicator.kind.isSensory ? desk.songColor : nil,
-                                  onScrub:card ? nil : desk.scrubNotchLevel)
+                                  onScrub:desk.scrubNotchLevel)
                         .frame(maxWidth:.infinity)
                 } else if hasLyrics {
                     TimelineView(.animation(minimumInterval:0.08,paused:!desk.track.playing)) { _ in
@@ -130,16 +123,16 @@ struct ReferencePlayer: View {
                 if let indicator = desk.hud {
                     IndicatorView(indicator:indicator,foreground:foreground,defaultShowName:true,
                                   accent:sensorySongColor && indicator.kind.isSensory ? desk.songColor : nil,
-                                  onScrub:card ? nil : desk.scrubNotchLevel)
+                                  onScrub:desk.scrubNotchLevel)
                 }
                 Button("Settings…") {desk.onSettings?()}.buttonStyle(.plain)
             }
         }
         // Clear of the camera: the song title sits a few points below the notch.
-        .padding(.top,card ? 15 : max(12,cameraHeight-10))
-        .padding(.horizontal,card ? 26 : 22)
+        .padding(.top,max(12,cameraHeight-10))
+        .padding(.horizontal,22)
         .padding(.trailing,mirrorShowing ? NotchGeometry.mirrorExtraWidth - 8 : 0)
-        .padding(.bottom,card || lockScreen ? 14 : 10)
+        .padding(.bottom,lockScreen ? 14 : 10)
         .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.top)
         .overlay(alignment:.topTrailing) {
             // The camera mirror, right beside the player.
@@ -169,7 +162,7 @@ struct ReferencePlayer: View {
         }
         // Files dragged onto the open notch go on the shelf.
         .onChange(of:dropTargeted) { _,targeted in if targeted {desk.showNotchPage(.shelf)} }
-        .onDrop(of:card || lockScreen ? [] : [.fileURL],isTargeted:$dropTargeted) { providers in
+        .onDrop(of:lockScreen ? [] : [.fileURL],isTargeted:$dropTargeted) { providers in
             NotchShelf.loadURLs(from:providers) { urls in
                 if shelf.add(urls) > 0 || !urls.isEmpty {desk.showNotchPage(.shelf)}
             }
@@ -180,19 +173,10 @@ struct ReferencePlayer: View {
         .contentShape(Rectangle())
         .contextMenu {
           if !lockScreen {
-            if card {
-                Button(desk.silenceEnabled ? "Turn Off Silence Mode" : "Turn On Silence Mode") {
-                    desk.setSilence(!desk.silenceEnabled)
-                }
-                Button("Settings…") { desk.onSettings?() }
-            } else {
-                NotchMenuItems(desk:desk,pinToggle:{onNotchTap?()})
-            }
+            NotchMenuItems(desk:desk,pinToggle:{onNotchTap?()})
           }
         }
         .environment(\.colorScheme,appearance == .light && !onSky ? .light : .dark)
-        .onChange(of:showOutput) { _,value in if !card {desk.notchPopoverOpen = value} }
-        .onDisappear {if !card {desk.notchPopoverOpen = false}}
     }
 
     @ViewBuilder
@@ -203,13 +187,9 @@ struct ReferencePlayer: View {
         case .light:
             shape.fill(Color(white:0.97))
         case .glass:
-            if card && stageGlassStyle == "Clear" {
-                shape.fill(.black.opacity(0.19)).overlay {shape.stroke(.white.opacity(0.14),lineWidth:0.5)}
-            } else {
-                shape.fill(.ultraThinMaterial)
-                    .overlay {shape.fill(.black.opacity(lockScreen ? 0.12 : card ? 0.22 : min(0.85,max(0,glassTint))))}
-                    .overlay {if lockScreen {shape.stroke(.white.opacity(0.16),lineWidth:0.6)}}
-            }
+            shape.fill(.ultraThinMaterial)
+                .overlay {shape.fill(.black.opacity(lockScreen ? 0.12 : min(0.85,max(0,glassTint))))}
+                .overlay {if lockScreen {shape.stroke(.white.opacity(0.16),lineWidth:0.6)}}
         }
     }
 
@@ -220,14 +200,12 @@ struct ReferencePlayer: View {
                     if let onArtworkTap { onArtworkTap(); return }
                     if !hasTrack && desk.openDefaultPlayer() {}
                     else if !hasTrack && desk.canOpenSpotifyFromPlayer { desk.openSpotify() }
-                    // Bring the app that's playing to the front; files Overhead plays itself
-                    // open the Listening display instead.
+                    // Bring the app that's playing to the front.
                     else if hasTrack && desk.openPlayingApp() {}
-                    else if !card { desk.onStage?() }
                 } label: {
                     Cover(image:desk.artwork)
                         .sharedArtwork(artworkNamespace)
-                        .frame(width:card ? 56 : cameraArtworkSide,height:card ? 56 : cameraArtworkSide)
+                        .frame(width:cameraArtworkSide,height:cameraArtworkSide)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(onArtworkTap != nil ? "Enlarge artwork" :
@@ -292,12 +270,6 @@ struct ReferencePlayer: View {
                     }
                     .accessibilityLabel(desk.lyrics ? "Hide lyrics" : "Show lyrics")
                     .accessibilityAddTraits(desk.lyrics ? .isSelected : [])
-                } else if card {
-                    Button {desk.onSettings?()} label: {
-                        sideIcon("ellipsis",tint:foreground.opacity(0.57))
-                    }
-                    .accessibilityLabel("Settings")
-                    .help("Settings")
                 }
                 if shortcut.hasSideIcon {
                     let active = shortcut.isToggled(in:desk)
@@ -344,50 +316,13 @@ struct ReferencePlayer: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(hidesArtwork ? "Shrink artwork" : "Enlarge artwork")
                 .frame(width:51,alignment:.trailing)
-            } else if !card {
+            } else {
                 // The output picker lives in the notch's right-click menu.
                 Color.clear.frame(width:51,height:36)
-            } else {
-            Button {
-                audioOutputs = outputs()
-                currentOutput = OutputState()
-                showOutput.toggle()
-            } label: {
-                AccessoryGlyph(symbol:outputIcon,spatial:spatialAccessoryGlyph,
-                               fallback:foreground.opacity(0.45))
-                    .frame(width:28,height:36)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Audio output")
-            .frame(width:51,alignment:.trailing)
-            .popover(isPresented:$showOutput,arrowEdge:.bottom) {
-                VStack(alignment:.leading,spacing:9) {
-                    Text("Audio Output").font(.headline)
-                    if audioOutputs.isEmpty {Text("No audio outputs available").foregroundStyle(.secondary)}
-                    ForEach(audioOutputs) { output in
-                        Button {
-                            if route(output.id) {currentOutput = OutputState(); showOutput = false}
-                            else {desk.message = "Could not switch the audio output."}
-                        } label: {
-                            HStack {
-                                Text(output.name)
-                                Spacer(minLength:10)
-                                if currentOutput.id == output.id {Image(systemName:"checkmark")}
-                            }.contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                    }
-                    if !desk.message.isEmpty {Text(desk.message).font(.caption).foregroundStyle(.secondary)}
-                }.padding(14).frame(minWidth:200)
-            }
             }
         }
         .buttonStyle(.plain)
         .focusEffectDisabled()
-        .onAppear {currentOutput = OutputState()}
-    }
-
-    private var outputIcon: String {
-        deviceGlyph ? outputGlyph(for:desk.audioOutputName.isEmpty ? currentOutput.name : desk.audioOutputName) : "headphones"
     }
 
     private func icon(_ name: String,size: CGFloat) -> some View {
