@@ -660,7 +660,7 @@ private func nowPlayingProbe() -> Never {
 /// Launch tests that start the full app (with test hooks) instead of exiting early.
 var isLaunchTest: Bool {
     ["--ui-test","--settings-preview","--lock-screen-test","--live-lock-test","--lock-input-test",
-     "--lyrics-flow-test","--open-app-test","--notch-pages-test","--player-switch-test","--crossfade-test","--changelog-render","--saver-render","--settings-render","--site-render"].contains {CommandLine.arguments.contains($0)}
+     "--lyrics-flow-test","--open-app-test","--notch-pages-test","--player-switch-test","--crossfade-test","--changelog-render","--saver-render","--saver-motion-test","--settings-render","--site-render"].contains {CommandLine.arguments.contains($0)}
 }
 #endif
 

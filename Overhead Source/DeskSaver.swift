@@ -32,10 +32,10 @@ extension Desk {
         return nil
     }
 
-    /// A cover sharp enough for a full screen: up to 720 px, JPEG under 300 KB.
+    /// A cover sharp enough for a Retina screen: up to 1400 px, JPEG under 900 KB.
     func makeSaverCover(_ image: NSImage) -> Data? {
         guard let cg = image.cgImage(forProposedRect:nil,context:nil,hints:nil),cg.width > 0,cg.height > 0 else {return nil}
-        let side = min(720,max(cg.width,cg.height))
+        let side = min(1400,max(cg.width,cg.height))
         guard let bitmap = NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:side,pixelsHigh:side,bitsPerSample:8,
                                              samplesPerPixel:4,hasAlpha:true,isPlanar:false,colorSpaceName:.deviceRGB,
                                              bytesPerRow:0,bitsPerPixel:0),
@@ -48,8 +48,8 @@ extension Desk {
         context.imageInterpolation = .high
         context.cgContext.draw(cg,in:CGRect(x:(size-width)/2,y:(size-height)/2,width:width,height:height))
         NSGraphicsContext.restoreGraphicsState()
-        for quality in [0.82,0.66,0.5] {
-            if let data = bitmap.representation(using:.jpeg,properties:[.compressionFactor:quality]),data.count < 300_000 {
+        for quality in [0.86,0.74,0.6,0.45] {
+            if let data = bitmap.representation(using:.jpeg,properties:[.compressionFactor:quality]),data.count < 900_000 {
                 return data
             }
         }
@@ -69,6 +69,8 @@ extension Desk {
             "clearGlass":defaults.string(forKey:"stageGlassStyle") == "Clear",
             "cardPosition":cardPosition.isFinite ? max(-60,min(60,cardPosition)) : 0,
             "depth":defaults.bool(forKey:"stageDepth"),
+            "motion":(defaults.object(forKey:"saverArtworkMotion") as? Bool ?? true) &&
+                !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
             "blur":defaults.object(forKey:"backgroundBlur") as? Bool ?? true
         ]
         guard includeMedia,layout != .clock,!track.title.isEmpty else {return data}
@@ -76,8 +78,6 @@ extension Desk {
         data["artist"] = String(track.artist.prefix(240))
         data["artworkID"] = saverCoverID
         if includeArtwork,let saverCover {data["artwork"] = saverCover}
-        data["motion"] = (defaults.object(forKey:"saverArtworkMotion") as? Bool ?? true) &&
-            !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let position = playbackPosition
         let lyricTime = max(0,position+lyricOffset)
         if lyrics {
@@ -105,13 +105,24 @@ extension Desk {
     }
 
     func broadcastSaver() {
-        // The cover goes out when it changes and every 3 seconds (for a screen saver that just started);
-        // in between the saver keeps the cover it has for the same artworkID.
+        // The cover goes out when it changes, when a screen saver that just started asks for it, and
+        // every 5 seconds in case that request didn't get through; in between the saver keeps the
+        // cover it has for the same artworkID.
         let now = ProcessInfo.processInfo.systemUptime
-        let sendCover = saverCoverSent.id != saverCoverID || now - saverCoverSent.at >= 3
+        let sendCover = saverCoverSent.id != saverCoverID || now - saverCoverSent.at >= 5
         if sendCover {saverCoverSent = (saverCoverID,now)}
         let data = saverSnapshot(includeMedia:saverSharing,artwork:sendCover)
         DistributedNotificationCenter.default().postNotificationName(Notification.Name("local.finch.saver.track"),object:nil,userInfo:data,deliverImmediately:true)
+    }
+
+    /// A screen saver that starts without the cover asks for it.
+    func listenForSaverCoverRequests() {
+        saverCoverRequests = DistributedNotificationCenter.default().addObserver(
+            forName:Notification.Name("local.finch.saver.needCover"),object:nil,queue:.main) { [weak self] _ in
+            guard let self,self.saverSharing else {return}
+            self.saverCoverSent = (-1,0)
+            self.broadcastSaver()
+        }
     }
 
     func syncAwake() {

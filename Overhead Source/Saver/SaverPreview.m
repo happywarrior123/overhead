@@ -15,3 +15,10 @@ void OverheadUpdateSaverPreview(NSView *view, NSDictionary<NSString *, id> *snap
     if (![view conformsToProtocol:@protocol(OverheadSaverSnapshot)]) return;
     [(id<OverheadSaverSnapshot>)view updateWithSnapshot:snapshot];
 }
+
+NSBitmapImageRep *OverheadSaverPreviewImage(NSView *view) {
+    if ([view respondsToSelector:@selector(snapshotImage)]) return [(id<OverheadSaverSnapshot>)view snapshotImage];
+    NSBitmapImageRep *bitmap = [view bitmapImageRepForCachingDisplayInRect:view.bounds];
+    if (bitmap) [view cacheDisplayInRect:view.bounds toBitmapImageRep:bitmap];
+    return bitmap;
+}

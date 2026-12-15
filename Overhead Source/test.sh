@@ -51,6 +51,7 @@ run lock-sounds 20 --lock-sound-test
 run level-pop-ups 20 --level-hud-preview "$out/levels.png"
 run changelog 20 --changelog-render "$out/changelog.png"
 run saver 20 --saver-render "$out"
+run saver-motion 30 --saver-motion-test
 run notch-ui 90 --ui-test "$out/ui.png" --sample-track --side-volume-test
 run notch-size 90 --ui-test "$out/ui-size.png" --sample-track --notch-size-test
 run notch-slider 90 --ui-test "$out/ui-slider.png" --sample-track --notch-size-slider-test

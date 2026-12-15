@@ -253,10 +253,11 @@ final class Desk: ObservableObject {
     lazy var colorContext = CIContext(options:[.cacheIntermediates:false])
     var songColor: Color?
     var saverArt: Data?
-    /// The sharp cover the screen saver draws (up to 720 px), sent when it changes and every few seconds.
+    /// The sharp cover the screen saver draws (up to 1400 px), sent when it changes, on request, and every few seconds.
     var saverCover: Data?
     var saverCoverID = 0
     var saverCoverSent = (id:-1,at:TimeInterval(0))
+    var saverCoverRequests: NSObjectProtocol?
     var readingLyrics: [(line: Line, offset: Int)] { readingLyrics(at:lyricPosition) }
     var hasTimedLyrics: Bool { lyrics && !lines.isEmpty }
     /// The lock screen's lyrics layout: timed lyrics showing, or being found for a new song.
@@ -276,7 +277,7 @@ final class Desk: ObservableObject {
     var activity: NSObjectProtocol?, localTitle = "", weatherID = UUID()
     var awakeWindow = PlaybackAwakeWindow()
     var onExpand: (() -> Void)?
-    var onSaverPreview: ((SaverLayout) -> Void)?
+    var onSaverPreview: ((SaverLayout,Bool) -> Void)?
     func start() {
         corners.update(rounded)
         brightnessHUD.sharing = overlaySharing
@@ -310,6 +311,7 @@ final class Desk: ObservableObject {
         }
         indicators.start()
         refreshEQRoute(reload:true)
+        listenForSaverCoverRequests()
         timer = Timer.scheduledTimer(withTimeInterval:1,repeats:true) { [weak self] _ in self?.tick() }
         tick()
     }

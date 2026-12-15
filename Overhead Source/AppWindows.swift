@@ -53,12 +53,12 @@ extension Delegate {
         }
     }
 
-    func showSaverPreview(_ layout: SaverLayout) {
+    func showSaverPreview(_ layout: SaverLayout,fullScreen: Bool = false) {
         if saverPreview == nil {saverPreview = SaverPreviewWindow(desk:m)}
         guard let saverPreview else {
             m.message = "The Overhead screen saver is missing from this app bundle."
             return
         }
-        saverPreview.show(layout:layout)
+        saverPreview.show(layout:layout,fullScreen:fullScreen)
     }
 }

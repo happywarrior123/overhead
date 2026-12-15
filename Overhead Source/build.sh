@@ -34,7 +34,7 @@ xattr -cr "$app" 2>/dev/null || true
 codesign --force --sign - "$app/Contents/Resources/OverheadNowPlaying.dylib"
 saver="$app/Contents/Resources/Overhead.saver"
 mkdir -p "$saver/Contents/MacOS"
-xcrun clang -O2 -fobjc-arc -bundle -framework AppKit -framework ScreenSaver -framework CoreImage -framework ImageIO Saver/OverheadSaver.m -o "$saver/Contents/MacOS/OverheadSaver"
+xcrun clang -O2 -fobjc-arc -mmacosx-version-min=15.0 -bundle -framework AppKit -framework ScreenSaver -framework QuartzCore -framework CoreImage -framework ImageIO Saver/OverheadSaver.m -o "$saver/Contents/MacOS/OverheadSaver"
 cp Saver/Info.plist "$saver/Contents/Info.plist"
 xattr -cr "$saver" 2>/dev/null || true
 codesign --force --sign - "$saver"

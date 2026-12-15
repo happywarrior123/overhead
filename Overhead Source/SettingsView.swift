@@ -796,10 +796,13 @@ struct SettingsView: View {
                 if saverLayout != .clock {settingToggle("Animate Artwork",isOn:$saverArtworkMotion)}
                 if desk.saverSharing {settingToggle("Status Widgets",isOn:$saverWidgets)}
                 HStack {
-                    Button("Preview Screen Saver"){desk.onSaverPreview?(saverLayout)}
-                    Button(ScreenSaverInstall.buttonTitle){
-                        ScreenSaverInstall.installAndChoose()
-                    }
+                    Button("Preview"){desk.onSaverPreview?(saverLayout,false)}
+                        .help("Shows the screen saver in a window.")
+                    Button("Preview Full Screen"){desk.onSaverPreview?(saverLayout,true)}
+                        .help("Shows the screen saver over the whole screen. Press Esc to leave.")
+                }
+                Button(ScreenSaverInstall.buttonTitle){
+                    ScreenSaverInstall.installAndChoose()
                 }
                 Button("Open macOS Lock Screen Settings…"){
                     if let url = URL(string:"x-apple.systempreferences:com.apple.Lock-Screen-Settings.extension") {

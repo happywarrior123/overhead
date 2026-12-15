@@ -771,20 +771,91 @@ extension Delegate {
         window.contentView = saver
         for layout in SaverLayout.allCases {
             OverheadUpdateSaverPreview(saver,m.saverSnapshot(includeMedia:true,layout:layout))
-            saver.layoutSubtreeIfNeeded()
-            guard let bitmap = saver.bitmapImageRepForCachingDisplay(in:saver.bounds) else {exit(95)}
-            saver.cacheDisplay(in:saver.bounds,to:bitmap)
+            guard let bitmap = OverheadSaverPreviewImage(saver) else {exit(95)}
             do {try bitmap.representation(using:.png,properties:[:])?.write(to:folder.appendingPathComponent("saver-\(layout.rawValue).png"))} catch {exit(96)}
         }
         // Artwork & Lyrics for a song without lyrics: the cover alone in the middle.
         m.lyrics = false
         OverheadUpdateSaverPreview(saver,m.saverSnapshot(includeMedia:true,layout:.artworkAndLyrics))
-        if let bitmap = saver.bitmapImageRepForCachingDisplay(in:saver.bounds) {
-            saver.cacheDisplay(in:saver.bounds,to:bitmap)
+        if let bitmap = OverheadSaverPreviewImage(saver) {
             try? bitmap.representation(using:.png,properties:[:])?.write(to:folder.appendingPathComponent("saver-artworkOnly.png"))
         }
         print("Screen saver rendered at \(Int(screen.width))×\(Int(screen.height)) in \(SaverLayout.allCases.count) layouts")
         exit(0)
+    }
+    if CommandLine.arguments.contains("--saver-motion-test") {
+        // The screen saver moves on its own: the color fields turn, the full-screen cover pans,
+        // the lyrics glide to the next line, and it all stops with Animate Artwork off. Also
+        // reports how much processor time it takes while running.
+        isRunningUITest = true
+        UserDefaults.standard.set(true,forKey:"saverArtworkMotion")
+        m.track = Track(title:"Evening Session",artist:"Sample artist",album:"Sample album",source:"Spotify",
+                        position:40.2,duration:149,playing:true)
+        m.lyrics = true
+        m.sampleLyricsForUITest()
+        m.artwork = NSImage(size:NSSize(width:600,height:600),flipped:false) { rect in
+            NSGradient(colors:[.orange,.purple,.blue])?.draw(in:rect,angle:-60)
+            return true
+        }
+        let screen = NSRect(x:0,y:0,width:1470,height:956)
+        guard let url = Bundle.main.url(forResource:"Overhead",withExtension:"saver"),
+              let saver = OverheadCreateSaverPreview(url,screen),let root = saver.layer else {exit(94)}
+        let window = NSWindow(contentRect:screen,styleMask:[.borderless],backing:.buffered,defer:false)
+        window.contentView = saver
+        func snapshot(_ layout: SaverLayout,at position: Double) -> [String:Any] {
+            var data = m.saverSnapshot(includeMedia:true,layout:layout)
+            data["position"] = position
+            data["lyricPosition"] = position
+            return data
+        }
+        func layers(_ layer: CALayer) -> [CALayer] {[layer] + (layer.sublayers ?? []).flatMap(layers)}
+        func angle(_ layer: CALayer) -> CGFloat {
+            let t = (layer.presentation() ?? layer).transform
+            return atan2(t.m12,t.m11)
+        }
+        func rows() -> [CATextLayer] {layers(root).compactMap {$0 as? CATextLayer}.filter {$0.isWrapped}}
+        func activeLine() -> String? {
+            (rows().first {$0.opacity == 1}?.string as? NSAttributedString)?.string
+        }
+        func cpuSeconds() -> Double {
+            var usage = rusage()
+            getrusage(RUSAGE_SELF,&usage)
+            return Double(usage.ru_utime.tv_sec+usage.ru_stime.tv_sec)+Double(usage.ru_utime.tv_usec+usage.ru_stime.tv_usec)/1e6
+        }
+        OverheadUpdateSaverPreview(saver,snapshot(.artworkAndLyrics,at:40.2))
+        let turning = layers(root).filter {$0.animation(forKey:"turn") != nil}
+        guard turning.count == 2 else {print("Expected 2 turning color fields, found \(turning.count)");exit(1)}
+        guard activeLine() == "The horizon fades behind us" else {print("Wrong first line: \(activeLine() ?? "none")");exit(2)}
+        let start = turning.map(angle)
+        let cpuStart = cpuSeconds(),clockStart = ProcessInfo.processInfo.systemUptime
+        DispatchQueue.main.asyncAfter(deadline:.now()+1.2) {
+            guard zip(turning.map(angle),start).allSatisfy({abs($0-$1) > 0.005}) else {
+                print("The color fields didn't turn");exit(3)
+            }
+            let cpu = (cpuSeconds()-cpuStart)/(ProcessInfo.processInfo.systemUptime-clockStart)*100
+            // The next line starts at 0:42.
+            OverheadUpdateSaverPreview(saver,snapshot(.artworkAndLyrics,at:42.3))
+            let gliding = rows().filter {$0.animation(forKey:"position") != nil || $0.animation(forKey:"position.y") != nil}
+            guard gliding.count >= 3 else {print("Lyrics didn't glide: \(gliding.count) moving");exit(4)}
+            DispatchQueue.main.asyncAfter(deadline:.now()+1.0) {
+                guard activeLine() == "In the quiet between the lights" else {
+                    print("Wrong line after the change: \(activeLine() ?? "none")");exit(5)
+                }
+                OverheadUpdateSaverPreview(saver,snapshot(.fullArtwork,at:43))
+                guard layers(root).contains(where:{$0.animation(forKey:"pan") != nil}) else {print("The full-screen cover doesn't pan");exit(6)}
+                UserDefaults.standard.set(false,forKey:"saverArtworkMotion")
+                OverheadUpdateSaverPreview(saver,snapshot(.fullArtwork,at:43.5))
+                guard !layers(root).contains(where:{$0.animation(forKey:"pan") != nil || $0.animation(forKey:"turn") != nil}) else {
+                    print("Still moving with Animate Artwork off");exit(7)
+                }
+                UserDefaults.standard.removeObject(forKey:"saverArtworkMotion")
+                guard cpu < 30 else {print("Uses too much processor time: \(Int(cpu))%");exit(8)}
+                _ = window
+                print("Screen saver moves: color fields turn, the cover pans, lyrics glide to the next line, still with motion off; \(Int(cpu.rounded()))% CPU")
+                exit(0)
+            }
+        }
+        return true
     }
     if let i = CommandLine.arguments.firstIndex(of:"--settings-render"),CommandLine.arguments.indices.contains(i+1) {
         // Renders Settings pages offscreen (tall, so a page fits without scrolling) to PNGs.
@@ -834,7 +905,8 @@ extension Delegate {
         saverWindow.contentView = saver
         for layout in [SaverLayout.artworkAndLyrics,.fullArtwork] {
             OverheadUpdateSaverPreview(saver,m.saverSnapshot(includeMedia:true,layout:layout))
-            png(saver,"site-saver-\(layout.rawValue).png")
+            try? OverheadSaverPreviewImage(saver)?.representation(using:.png,properties:[:])?
+                .write(to:folder.appendingPathComponent("site-saver-\(layout.rawValue).png"))
         }
         // The expanded lock screen player with lyrics on, over the frosted cover, without the
         // widget row (it would show this Mac's own weather and battery).

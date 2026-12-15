@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/happywarrior123/overhead/releases/download/v0.45.0/Overhead-0.45.0-Mac-arm64.zip"><strong>↓ Download for Mac</strong></a>
+  <a href="https://github.com/happywarrior123/overhead/releases/download/v0.46.0/Overhead-0.46.0-Mac-arm64.zip"><strong>↓ Download for Mac</strong></a>
   &nbsp;·&nbsp;
   <a href="#install-from-terminal">Install from Terminal</a>
   &nbsp;·&nbsp;
@@ -21,7 +21,7 @@
   <a href="#build-from-source">Build from source</a>
 </p>
 
-<p align="center"><sub>v0.45.0 &nbsp;·&nbsp; macOS 15 or later &nbsp;·&nbsp; Apple silicon download</sub></p>
+<p align="center"><sub>v0.46.0 &nbsp;·&nbsp; macOS 15 or later &nbsp;·&nbsp; Apple silicon download</sub></p>
 
 <p align="center">
   <img src="overhead-hero.jpg" width="100%" alt="Overhead’s open notch at the top of a MacBook Air screen: Flower in a Hurricane, the timeline, shuffle and playback controls, and the current lyric">
@@ -62,7 +62,7 @@ The optional **Lock Screen Player** puts music controls, artwork, and lyrics aro
   <img src="docs/overhead-lock.jpg" width="100%" alt="The lock screen with Overhead’s expanded player: the cover, the current lyric beside it, and the song card">
 </p>
 
- The bundled **screen saver** offers Artwork & Lyrics, Full-Screen Artwork, and Clock layouts.
+ The bundled **screen saver** offers Artwork & Lyrics, Full-Screen Artwork, and Clock layouts, with smooth, slow motion: the song’s colors drift behind the cover and lyrics glide from line to line. Preview it in a window or full screen from Settings.
 
 <p align="center">
   <img src="overhead-screensaver.jpg" width="100%" alt="Overhead’s Artwork &amp; Lyrics screen saver with album artwork over soft song colors, the current lyric, the song card, and a small corner clock">
@@ -84,7 +84,7 @@ The installer verifies the download, installs the app, and opens it. In Overhead
 
 ### Download the ZIP
 
-1. [Download the Mac app ZIP](https://github.com/happywarrior123/overhead/releases/download/v0.45.0/Overhead-0.45.0-Mac-arm64.zip) and extract it.
+1. [Download the Mac app ZIP](https://github.com/happywarrior123/overhead/releases/download/v0.46.0/Overhead-0.46.0-Mac-arm64.zip) and extract it.
 2. Open **Overhead.app** on an Apple silicon Mac running macOS 15 or later. The bundled build is ad-hoc signed. If macOS blocks the downloaded copy, build it locally using the steps below.
 3. Use the menu bar icon or hover over the notch. Open **Overhead → Settings → General → Setup and permissions** to configure the features you use.
 4. Start a song in your usual player. Overhead defaults to **Automatic** and follows supported Now Playing sessions.
@@ -103,7 +103,7 @@ The installer verifies the download, installs the app, and opens it. In Overhead
 
 ## Build from source
 
-Browse [Overhead Source](Overhead%20Source/) for the Swift and Objective-C code, tests, icons, screen saver, Now Playing helper, and Chrome extension. The [development ZIP](https://github.com/happywarrior123/overhead/releases/download/v0.45.0/Overhead-0.45.0-Mac-Development.zip) bundles the same source with the built app and setup notes.
+Browse [Overhead Source](Overhead%20Source/) for the Swift and Objective-C code, tests, icons, screen saver, Now Playing helper, and Chrome extension. The [development ZIP](https://github.com/happywarrior123/overhead/releases/download/v0.46.0/Overhead-0.46.0-Mac-Development.zip) bundles the same source with the built app and setup notes.
 
 Install Xcode with a macOS 26 or newer SDK and select it as your active developer directory. From a terminal, run:
 

@@ -114,7 +114,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
             guard let self,let geometry = self.hostedGeometry,self.panel.isVisible else {return nil}
             return NotchHUDAnchor(notch:self.visibleNotchFrame,geometry:geometry)
         }
-        m.onSaverPreview = { [weak self] layout in self?.showSaverPreview(layout) }
+        m.onSaverPreview = { [weak self] layout,fullScreen in self?.showSaverPreview(layout,fullScreen:fullScreen) }
         NotificationCenter.default.addObserver(self,selector:#selector(reposition),name:NSApplication.didChangeScreenParametersNotification,object:nil)
         // Before the launch tests so they exercise it too. (It once sat inside the test-only block,
         // so the installed app never resized the notch from the slider.)

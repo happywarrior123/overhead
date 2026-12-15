@@ -11,6 +11,14 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version:"0.46.0",date:"December 15, 2026",notes:[
+            "The screen saver is rebuilt with Core Animation, so it moves smoothly at your display's frame rate instead of redrawing ten times a second.",
+            "Behind the cover, the song's colors slowly turn and drift. Songs cross-fade, lyrics glide up to the next line, and words light up softly as they're sung.",
+            "Full-Screen Artwork slowly pans across the cover so every part of it shows. Covers are sent at up to 1400 pixels, so they're sharp on a Retina screen.",
+            "Preview Full Screen in Settings → Lock Screen shows the screen saver over the whole screen. Press Esc to leave.",
+            "The Clock layout has soft moving colors and stays centered, drifting a few points over a minute so nothing stays in one spot.",
+            "The timeline moves smoothly, long artist names end with an ellipsis, and a fine grain keeps the soft gradients from banding.",
+        ]),
         Entry(version:"0.45.0",date:"December 13, 2026",notes:[
             "The Listening Display is gone: its window, the Listening Display item in the notch's right-click menu, and the Listening display choice for the player's left button (it changes to Shuffle).",
             "Settings it alone used are gone too: Widgets, Animated Artwork (album motion videos) and Device Glyph in Media Player. Glass Card, Card Position and Depth Effect now sit under Screen Saver Card, since the screen saver uses them.",
