@@ -29,9 +29,38 @@ extension Desk {
                 guard self.waveformRequest == request else {return}
                 self.waveformStarting = false
                 self.waveformActive = enabled && failure == nil
+                self.meterRunning = self.waveformActive
+                self.lastPlayingAt = ProcessInfo.processInfo.systemUptime
                 if let failure {
                     UserDefaults.standard.set(false,forKey:"liveWaveform")
                     self.message = failure
+                }
+            }
+        }
+    }
+
+    /// The live waveform listens to system audio only while something plays, and for a few
+    /// seconds after a pause (so pausing and resuming doesn't restart it). Otherwise the audio tap
+    /// and its audio thread would keep running, and the Mac recording system audio, all day.
+    func syncWaveformTap() {
+        guard waveformActive,!waveformStarting else {return}
+        let now = ProcessInfo.processInfo.systemUptime
+        if track.playing {lastPlayingAt = now}
+        let wanted = track.playing || now - lastPlayingAt < 8
+        guard wanted != meterRunning else {return}
+        meterRunning = wanted
+        let meter = audioMeter
+        meterQueue.async { [weak self] in
+            guard wanted else {meter.stop();return}
+            do {try meter.start()} catch {
+                // Access was taken away since it started: turn the setting off and say why.
+                let reason = error.localizedDescription
+                DispatchQueue.main.async {
+                    guard let self,self.meterRunning else {return}
+                    self.meterRunning = false
+                    self.waveformActive = false
+                    UserDefaults.standard.set(false,forKey:"liveWaveform")
+                    self.message = reason
                 }
             }
         }

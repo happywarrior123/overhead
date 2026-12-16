@@ -42,9 +42,10 @@ extension Delegate {
     /// A closed window is let go (its views otherwise keep updating and holding images in the
     /// background); opening it again builds it afresh.
     private func releaseOnClose(_ window: NSWindow,_ forget: @escaping () -> Void) {
-        var token: NSObjectProtocol?
-        token = NotificationCenter.default.addObserver(forName:NSWindow.willCloseNotification,object:window,queue:.main) { _ in
-            if let token {NotificationCenter.default.removeObserver(token)}
+        let observer = CloseObserver()
+        observer.token = NotificationCenter.default.addObserver(forName:NSWindow.willCloseNotification,object:window,queue:.main) { _ in
+            if let token = observer.token {NotificationCenter.default.removeObserver(token)}
+            observer.token = nil
             // After the close finishes, so the window isn't torn down mid-close.
             DispatchQueue.main.async {
                 window.contentView = nil
@@ -61,4 +62,9 @@ extension Delegate {
         }
         saverPreview.show(layout:layout,fullScreen:fullScreen)
     }
+}
+
+/// Holds a one-shot observer's token so its own closure can remove it. Only touched on the main queue.
+private final class CloseObserver: @unchecked Sendable {
+    var token: NSObjectProtocol?
 }

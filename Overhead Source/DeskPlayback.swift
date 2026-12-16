@@ -109,6 +109,7 @@ extension Desk {
             poll()
         }
         syncAwake()
+        syncWaveformTap()
         if saverSharing { broadcastSaver() }
     }
 
@@ -227,6 +228,7 @@ extension Desk {
         if track != t {
             playbackClock.receiveSample()
             track = t
+            if t.playing {syncWaveformTap()}
         }
         spotify.updateTrack(t.spotifyID)
         if isSpotifyTrack,!spotify.connected {refreshSpotifyLike(soon:changed)}

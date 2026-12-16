@@ -78,7 +78,7 @@ Canopy 1.2.3 was inspected in its live Settings window. The table records the av
 | Face ID | Separate settings page | Excluded at the user’s request. |
 | License and Update | Trial and license status, license key activation and purchase, version, check and auto-check for updates, crash reporting, changelog | Overhead’s About page shows the version, a changelog, links to the website and GitHub, and checks GitHub for new releases. |
 
-Canopy’s private APIs were not used for this implementation. Audio capture and weather location require the relevant macOS permissions. The live waveform and location workflows should be verified after those permissions are granted.
+Canopy’s private APIs were not used for this implementation. Audio capture and weather location require the relevant macOS permissions. The live waveform listens to system audio only while something is playing, and for a few seconds after a pause. The live waveform and location workflows should be verified after those permissions are granted.
 
 ## Build and test
 

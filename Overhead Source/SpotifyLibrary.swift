@@ -35,7 +35,9 @@ private enum SpotifyError: LocalizedError {
     }
 }
 
-final class SpotifyLibrary: ObservableObject {
+// Its state is only read and changed on the main queue; background work (the Keychain) hops back
+// to main before touching it, which is what @unchecked Sendable vouches for.
+final class SpotifyLibrary: ObservableObject, @unchecked Sendable {
     static let redirect = "http://127.0.0.1:42841/spotify/callback"
     @Published private(set) var connected = false
     @Published private(set) var connecting = false

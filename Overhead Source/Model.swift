@@ -14,6 +14,9 @@ final class Desk: ObservableObject {
     @Published var waveformStarting = false
     let meterQueue = DispatchQueue(label:"overhead.audio-meter",qos:.userInitiated)
     var waveformRequest = UUID()
+    /// Whether the waveform's audio tap is running: only while something plays (see syncWaveformTap).
+    var meterRunning = false
+    var lastPlayingAt = TimeInterval(0)
 
     /// The app whose curve is shown and saved ("Local files" is Overhead's own player).
     @Published var eqTarget = "Local files"

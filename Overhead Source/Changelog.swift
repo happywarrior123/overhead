@@ -11,6 +11,11 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version:"0.47.0",date:"December 15, 2026",notes:[
+            "Live Waveform listens to system audio only while something plays (and for a few seconds after a pause), instead of all day. That saves battery, and the Mac no longer records system audio while nothing is playing.",
+            "If Overhead loses System Audio Recording access, Live Waveform turns itself off and says why, instead of showing flat bars.",
+            "Cleaned up the last compiler warnings.",
+        ]),
         Entry(version:"0.46.0",date:"December 15, 2026",notes:[
             "The screen saver is rebuilt with Core Animation, so it moves smoothly at your display's frame rate instead of redrawing ten times a second.",
             "Behind the cover, the song's colors slowly turn and drift. Songs cross-fade, lyrics glide up to the next line, and words light up softly as they're sung.",
