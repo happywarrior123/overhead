@@ -783,6 +783,61 @@ extension Delegate {
         print("Screen saver rendered at \(Int(screen.width))×\(Int(screen.height)) in \(SaverLayout.allCases.count) layouts")
         exit(0)
     }
+    if let i = CommandLine.arguments.firstIndex(of:"--lyrics-coverage"),CommandLine.arguments.indices.contains(i+1) {
+        // Looks up each song in a tab-separated file (title, artists, album, seconds) in every
+        // lyrics source on its own and in the app's normal order, and prints which found lyrics.
+        // A diagnostic for how often common songs go without lyrics; not part of test.sh (network).
+        isRunningUITest = true
+        guard let text = try? String(contentsOfFile:CommandLine.arguments[i+1],encoding:.utf8) else {exit(97)}
+        let songs = text.split(separator:"\n").map {$0.split(separator:"\t",omittingEmptySubsequences:false).map(String.init)}
+            .filter {$0.count >= 4}
+        let sources: [LyricsSource] = LyricsSource.allSources
+        Task { @MainActor in
+            var found = 0,perSource = [LyricsSource:Int](),words = 0
+            await withTaskGroup(of:(Int,String).self) { group in
+                var next = 0
+                func add() {
+                    guard next < songs.count else {return}
+                    let index = next, song = songs[index]
+                    next += 1
+                    group.addTask {
+                        var marks: [String] = []
+                        for source in sources {
+                            let hit = await findTimedLyricsWithSource(title:song[0],artist:song[1],album:song[2],
+                                                                      duration:Double(song[3]) ?? 0,sources:[source])
+                            marks.append(hit == nil ? "  -  " : String(source.rawValue.prefix(5)))
+                        }
+                        let app = await findTimedLyricsRetrying(title:song[0],artist:song[1],album:song[2],
+                                                                duration:Double(song[3]) ?? 0) {true}
+                        let lines = app?.lines ?? []
+                        let summary = (lines.isEmpty ? (app?.unreachable == true ? "UNREACHABLE" : "NONE")
+                            : "found\(lines.contains{!$0.syllables.isEmpty} ? " (words)" : "")")
+                            + ((app?.attempts ?? 1) > 1 ? " after \(app!.attempts) tries" : "")
+                        return (index,"\(marks.joined(separator:" "))  →  \(summary)  \(song[0]) — \(song[1])")
+                    }
+                }
+                for _ in 0..<4 {add()}
+                var lines = [Int:String]()
+                for await (index,line) in group {
+                    lines[index] = line
+                    add()
+                }
+                for index in lines.keys.sorted() {print(lines[index]!)}
+            }
+            for song in songs {
+                if let hit = await LyricsTrace.$current.withValue(LyricsTrace(),operation:{
+                    await findTimedLyricsWithSource(title:song[0],artist:song[1],album:song[2],duration:Double(song[3]) ?? 0)}) {
+                    found += 1
+                    perSource[hit.source,default:0] += 1
+                    if hit.lines.contains(where:{!$0.syllables.isEmpty}) {words += 1}
+                }
+            }
+            print("Found lyrics for \(found) of \(songs.count) songs (\(words) timed word by word): "
+                  + perSource.map {"\($0.key.rawValue) \($0.value)"}.sorted().joined(separator:", "))
+            exit(0)
+        }
+        return true
+    }
     if CommandLine.arguments.contains("--saver-motion-test") {
         // The screen saver moves on its own: the color fields turn, the full-screen cover pans,
         // the lyrics glide to the next line, and it all stops with Animate Artwork off. Also

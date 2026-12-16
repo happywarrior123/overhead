@@ -74,8 +74,10 @@ extension Desk {
             guard !Task.isCancelled,self.track.identity == t.identity else { return }
             let song = self.track
             self.lyricsLookup = (song.identity,song.duration)
-            let found = await findTimedLyrics(title:song.title,artist:song.artist,album:song.album,duration:song.duration)
-            guard !Task.isCancelled else { return }
+            let result = await findTimedLyricsRetrying(title:song.title,artist:song.artist,album:song.album,
+                                                       duration:song.duration) {@MainActor in self.track.identity == song.identity}
+            guard !Task.isCancelled,let result else { return }
+            let found = result.lines, unreachable = result.unreachable
             self.lyricsLoading = false
             if let found {
                 if self.lyricsCache.count > 80 {self.lyricsCache.removeAll()}
@@ -84,7 +86,7 @@ extension Desk {
                 self.lyric = found.last(where:{ $0.at <= self.lyricPosition })?.words ?? ""
             } else {
                 self.lines = []
-                self.lyric = "No timed lyrics for this track"
+                self.lyric = unreachable ? "Couldn’t reach the lyrics sources" : "No timed lyrics for this track"
             }
         }
     }

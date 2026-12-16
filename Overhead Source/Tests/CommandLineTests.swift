@@ -630,6 +630,12 @@ private func selfTest() -> Never {
     precondition(!LyricsMatch.titleMatches("Snooze (Remix)","Snooze Acoustic"))
     precondition(LyricsMatch.artistMatches(["Justin Bieber","SZA"],"SZA") && LyricsMatch.artistMatches(["ROSÉ","Bruno Mars"],"Rosé & Bruno Mars"))
     precondition(!LyricsMatch.artistMatches(["Vintora"],"Vacations"))
+    precondition(LyricsMatch.titleMatches("Niggas In Paris","Ni**as In Paris") && !LyricsMatch.titleMatches("Nights In Paris","Ni**as In Paris x"))
+    precondition(LyricsMatch.artistMatches(["Young Jeezy"],"Jeezy") && LyricsMatch.artistMatches(["Weeknd"],"The Weeknd"))
+    precondition(!LyricsMatch.artistMatches(["Lil Wayne"],"Lil Baby"))
+    precondition(LyricsMatch.artistMatches(["¥$"],"¥$") && !LyricsMatch.artistMatches(["Kanye West"],"¥$"))
+    precondition(LyricsMatch.allArtists("Metro Boomin, The Weeknd & 21 Savage") == ["Metro Boomin","The Weeknd","21 Savage"])
+    precondition(LyricsMatch.allArtists("The Weeknd",title:"Timeless (with Playboi Carti)") == ["The Weeknd","Playboi Carti"])
     precondition(LyricsMatch.lengthMatches(203,201) && !LyricsMatch.lengthMatches(245,212) && LyricsMatch.lengthMatches(245,0))
     let raw = parseLyrics("[00:00.000] 作词 : SZA\n[00:00.974] 作曲 : SZA\n[00:00.00]Telephones - Vacations\n[00:01.9]Ooh, ooh-oh\n[00:12.9]Baby: I'll touch that fire\n[03:10.1] Producer: Babyface")
     let cleaned = LyricsMatch.clean(raw,title:"Telephones",artist:"Vacations")
@@ -660,7 +666,7 @@ private func nowPlayingProbe() -> Never {
 /// Launch tests that start the full app (with test hooks) instead of exiting early.
 var isLaunchTest: Bool {
     ["--ui-test","--settings-preview","--lock-screen-test","--live-lock-test","--lock-input-test",
-     "--lyrics-flow-test","--open-app-test","--notch-pages-test","--player-switch-test","--crossfade-test","--changelog-render","--saver-render","--saver-motion-test","--settings-render","--site-render"].contains {CommandLine.arguments.contains($0)}
+     "--lyrics-flow-test","--open-app-test","--notch-pages-test","--player-switch-test","--crossfade-test","--changelog-render","--saver-render","--saver-motion-test","--lyrics-coverage","--settings-render","--site-render"].contains {CommandLine.arguments.contains($0)}
 }
 #endif
 

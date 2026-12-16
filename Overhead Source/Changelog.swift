@@ -11,6 +11,11 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version:"0.48.0",date:"December 15, 2026",notes:[
+            "Lyrics no longer give up when a request fails. A slow or busy lyrics server, or a moment offline, used to leave a song on \"No timed lyrics\" for the whole play. Now the lookup tries again after 3 and 12 seconds, and if it still can't connect it says so.",
+            "More songs find lyrics: LRCLIB also searches by free text and under each of a song's other artists, and every source understands Spotify's censored titles (\"Ni**as In Paris\"), \"Young Jeezy\" vs \"Jeezy\", and artists named only in symbols (\"¥$\").",
+            "Lyrics show up sooner for songs LRCLIB doesn't have: NetEase Cloud Music is asked at the same time instead of after all of LRCLIB's searches.",
+        ]),
         Entry(version:"0.47.0",date:"December 15, 2026",notes:[
             "Live Waveform listens to system audio only while something plays (and for a few seconds after a pause), instead of all day. That saves battery, and the Mac no longer records system audio while nothing is playing.",
             "If Overhead loses System Audio Recording access, Live Waveform turns itself off and says why, instead of showing flat bars.",

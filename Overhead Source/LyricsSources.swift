@@ -1,9 +1,9 @@
 import Foundation
 
-/// Where timed lyrics come from. LRCLIB (open, community-run) is asked first. With More Lyrics
-/// Sources on, NetEase Cloud Music is also asked for the same lyrics timed word by word (used only
-/// when its lines match LRCLIB's words and times). When LRCLIB has nothing usable, NetEase and then
-/// Kugou are asked for any timed lyrics: neither
+/// Where timed lyrics come from. LRCLIB (open, community-run) is preferred. With More Lyrics
+/// Sources on, NetEase Cloud Music is asked at the same time, for the same lyrics timed word by word
+/// (used only when its lines match LRCLIB's words and times) or, when LRCLIB has nothing usable, for
+/// any timed lyrics; Kugou comes last. A lookup where a request failed is retried. Neither extra source
 /// needs an account or key, and they're what lyrics apps such as LyricsX fall back on. Only the
 /// title, artist and length are sent.
 ///
@@ -13,8 +13,23 @@ import Foundation
 enum LyricsSource: String {
     case lrclib = "LRCLIB", netease = "NetEase Cloud Music", kugou = "Kugou"
 
+    static let allSources: [LyricsSource] = [.lrclib,.netease,.kugou]
+
     static var extraSourcesEnabled: Bool {
         UserDefaults.standard.object(forKey:"extraLyricsSources") as? Bool ?? true
+    }
+}
+
+/// Notes whether any request in a lookup failed (no connection, a timeout, a server error), as
+/// opposed to every source answering that it has nothing. A lookup that failed is tried again.
+final class LyricsTrace: @unchecked Sendable {
+    @TaskLocal static var current: LyricsTrace?
+    private let lock = NSLock()
+    private var _failed = false
+    var failed: Bool {lock.lock();defer {lock.unlock()};return _failed}
+    static func noteFailure() {
+        guard let trace = current else {return}
+        trace.lock.lock();trace._failed = true;trace.lock.unlock()
     }
 }
 
@@ -22,26 +37,48 @@ func findTimedLyrics(title: String,artist: String,album: String,duration: Double
     await findTimedLyricsWithSource(title:title,artist:artist,album:album,duration:duration)?.lines
 }
 
+/// A lookup where a request failed (offline, a timeout, a busy server) is tried again after 3 and
+/// then 12 seconds, rather than settling on "no lyrics". `unreachable` means it still failed.
+/// Nil when cancelled or when `stillWanted` says the song changed while waiting.
+func findTimedLyricsRetrying(title: String,artist: String,album: String,duration: Double,
+                             stillWanted: @escaping @Sendable () async -> Bool) async -> (lines: [Line]?,unreachable: Bool,attempts: Int)? {
+    for attempt in 0..<3 {
+        if attempt > 0 {
+            try? await Task.sleep(for:.seconds(attempt == 1 ? 3 : 12))
+            guard !Task.isCancelled,await stillWanted() else {return nil}
+        }
+        let trace = LyricsTrace()
+        let found = await LyricsTrace.$current.withValue(trace) {
+            await findTimedLyrics(title:title,artist:artist,album:album,duration:duration)
+        }
+        if Task.isCancelled {return nil}
+        if found != nil || !trace.failed || attempt == 2 {
+            return (found,found == nil && trace.failed,attempt + 1)
+        }
+    }
+    return nil
+}
+
 func findTimedLyricsWithSource(title: String,artist: String,album: String,duration: Double,
                                sources: [LyricsSource]? = nil) async -> (lines: [Line],source: LyricsSource)? {
     let order = sources ?? (LyricsSource.extraSourcesEnabled ? [.lrclib,.netease,.kugou] : [.lrclib])
-    for source in order {
-        if Task.isCancelled {return nil}
-        let lines: [Line]?
-        switch source {
-        case .lrclib: lines = await lrclibLyrics(title:title,artist:artist,album:album,duration:duration)
-        case .netease: lines = await neteaseLyrics(title:title,artist:artist,duration:duration)
-        case .kugou: lines = await kugouLyrics(title:title,artist:artist,duration:duration)
+    // LRCLIB and NetEase are asked at the same time, so a song LRCLIB lacks doesn't wait for all
+    // of LRCLIB's searches first. Kugou is asked only when both have nothing.
+    async let fromLRCLIB = order.contains(.lrclib) ? lrclibLyrics(title:title,artist:artist,album:album,duration:duration) : nil
+    async let fromNetEase = order.contains(.netease) ? neteaseLyrics(title:title,artist:artist,duration:duration) : nil
+    let lrclib = await fromLRCLIB ?? [], netease = await fromNetEase ?? []
+    if Task.isCancelled {return nil}
+    let wordTimed = netease.contains(where:{!$0.syllables.isEmpty})
+    if !lrclib.isEmpty {
+        // LRCLIB times lines, not words: NetEase often has the same lyrics timed word by word.
+        if !lrclib.contains(where:{!$0.syllables.isEmpty}),wordTimed,LyricsMatch.sameLyrics(lrclib,netease) {
+            return (netease,.netease)
         }
-        if let lines,!lines.isEmpty {
-            // LRCLIB times lines, not words: NetEase often has the same lyrics timed word by word.
-            if source == .lrclib,order.contains(.netease),!lines.contains(where:{!$0.syllables.isEmpty}),
-               let timed = await neteaseLyrics(title:title,artist:artist,duration:duration,wordTimedOnly:true),
-               LyricsMatch.sameLyrics(lines,timed) {
-                return (timed,.netease)
-            }
-            return (lines,source)
-        }
+        return (lrclib,.lrclib)
+    }
+    if !netease.isEmpty {return (netease,.netease)}
+    if order.contains(.kugou),let lines = await kugouLyrics(title:title,artist:artist,duration:duration),!lines.isEmpty {
+        return (lines,.kugou)
     }
     return nil
 }
@@ -62,9 +99,32 @@ private let lyricsSession: URLSession = {
 private func lyricsJSON(_ base: String,_ params: [(String,String)]) async throws -> [String:Any] {
     var url = URLComponents(string:base)!
     url.queryItems = params.map {URLQueryItem(name:$0.0,value:$0.1)}
-    let (data,response) = try await lyricsSession.data(from:url.url!)
-    guard (response as? HTTPURLResponse)?.statusCode == 200 else {throw URLError(.badServerResponse)}
-    return try JSONSerialization.jsonObject(with:data) as? [String:Any] ?? [:]
+    do {
+        let (data,response) = try await lyricsSession.data(from:url.url!)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else {throw URLError(.badServerResponse)}
+        return try JSONSerialization.jsonObject(with:data) as? [String:Any] ?? [:]
+    } catch {
+        if !(error is CancellationError),(error as? URLError)?.code != .cancelled {LyricsTrace.noteFailure()}
+        throw error
+    }
+}
+
+/// An LRCLIB request: nil when it has no such song (404) or the request failed (noted in the trace).
+private func lrclibJSON(_ path: String,_ params: [String:String]) async -> Any? {
+    var url = URLComponents(string:"https://lrclib.net/api/" + path)!
+    url.queryItems = params.map {URLQueryItem(name:$0.key,value:$0.value)}
+    var request = URLRequest(url:url.url!,timeoutInterval:10)
+    request.setValue("Overhead (macOS lyrics lookup)",forHTTPHeaderField:"User-Agent")
+    do {
+        let (data,response) = try await URLSession.shared.data(for:request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 404 {return nil}
+        guard status == 200 else {LyricsTrace.noteFailure();return nil}
+        return try JSONSerialization.jsonObject(with:data)
+    } catch {
+        if !(error is CancellationError),(error as? URLError)?.code != .cancelled {LyricsTrace.noteFailure()}
+        return nil
+    }
 }
 
 // MARK: - Matching
@@ -86,21 +146,53 @@ enum LyricsMatch {
 
     /// Lowercased letters and digits only, accents removed.
     static func key(_ text: String) -> String {
-        text.folding(options:[.diacriticInsensitive,.caseInsensitive,.widthInsensitive],locale:nil)
-            .unicodeScalars.filter {CharacterSet.alphanumerics.contains($0)}.map(String.init).joined()
+        let folded = text.folding(options:[.diacriticInsensitive,.caseInsensitive,.widthInsensitive],locale:nil)
+        let letters = folded.unicodeScalars.filter {CharacterSet.alphanumerics.contains($0)}.map(String.init).joined()
+        // Names made only of symbols ("¥$") are compared as they are, without spaces.
+        return letters.isEmpty ? folded.unicodeScalars.filter {!CharacterSet.whitespacesAndNewlines.contains($0)}.map(String.init).joined() : letters
     }
 
     static func titleMatches(_ candidate: String,_ title: String) -> Bool {
         let a = key(plainTitle(candidate)), b = key(plainTitle(title))
-        return !a.isEmpty && a == b
+        if !a.isEmpty && a == b {return true}
+        // Spotify censors some titles ("Ni**as In Paris"): each run of asterisks stands for letters.
+        let wanted = plainTitle(title)
+        guard wanted.contains("*") else {return false}
+        let parts = wanted.components(separatedBy:"*").map {key($0)}
+        guard parts.joined().count >= 3 else {return false}
+        let pattern = "^" + parts.map {NSRegularExpression.escapedPattern(for:$0)}.joined(separator:"[a-z0-9]*") + "$"
+        return a.range(of:pattern.replacingOccurrences(of:"[a-z0-9]*[a-z0-9]*",with:"[a-z0-9]*"),options:.regularExpression) != nil
+    }
+
+    /// Every artist named in "A, B & C feat. D" (and "with E" in the title), for matching results
+    /// that list the song under another of its artists.
+    static func allArtists(_ artist: String,title: String = "") -> [String] {
+        var names = artist.components(separatedBy:CharacterSet(charactersIn:",&"))
+            .flatMap {$0.components(separatedBy:" feat. ")}.flatMap {$0.components(separatedBy:" ft. ")}
+            .flatMap {$0.components(separatedBy:" x ")}.flatMap {$0.components(separatedBy:" with ")}
+        if let range = title.range(of:#"[\(\[](feat\.?|ft\.?|with) ([^\)\]]+)[\)\]]"#,options:[.regularExpression,.caseInsensitive]) {
+            let inner = title[range].dropFirst().dropLast()
+                .replacingOccurrences(of:#"^(feat\.?|ft\.?|with)\s+"#,with:"",options:[.regularExpression,.caseInsensitive])
+            names += inner.components(separatedBy:CharacterSet(charactersIn:",&"))
+        }
+        var seen = Set<String>()
+        return names.map {$0.trimmingCharacters(in:.whitespaces)}.filter {!$0.isEmpty && seen.insert(key($0)).inserted}
     }
 
     static func artistMatches(_ candidates: [String],_ artist: String) -> Bool {
         let wanted = key(mainArtist(artist))
         guard !wanted.isEmpty else {return false}
+        // "Young Jeezy" and "Jeezy", "The Weeknd" and "Weeknd": compare without "the"/"young"/"lil".
+        func bare(_ text: String) -> String {
+            key(text.replacingOccurrences(of:#"^(the|young|lil|lil')\s+"#,with:"",options:[.regularExpression,.caseInsensitive]))
+        }
+        let wantedBare = bare(mainArtist(artist))
         return candidates.contains { name in
             let k = key(name)
-            return !k.isEmpty && (k == wanted || k.contains(wanted) || wanted.contains(k))
+            if k.isEmpty {return false}
+            if k == wanted || k.contains(wanted) || wanted.contains(k) {return true}
+            let b = bare(name)
+            return wantedBare.count >= 3 && b == wantedBare
         }
     }
 
@@ -155,19 +247,32 @@ enum LyricsMatch {
 /// search that tolerates a missing or slightly different length and simpler spellings.
 private func lrclibLyrics(title: String,artist: String,album: String,duration: Double) async -> [Line]? {
     let seconds = duration.isFinite && duration > 0 ? duration : 0
-    if seconds > 0,let result = try? await json("https://lrclib.net/api/get",
-        ["track_name":title,"artist_name":artist,"album_name":album,"duration":String(Int(seconds.rounded()))]) {
+    if seconds > 0,let result = await lrclibJSON("get",
+        ["track_name":title,"artist_name":artist,"album_name":album,"duration":String(Int(seconds.rounded()))]) as? [String:Any] {
         let lines = parseLyrics(result["syncedLyrics"] as? String ?? "")
         if !lines.isEmpty {return lines}
     }
     if Task.isCancelled {return nil}
     let plainTitle = LyricsMatch.plainTitle(title), mainArtist = LyricsMatch.mainArtist(artist)
-    var queries = [(title,artist)]
-    if (plainTitle,mainArtist) != (title,artist),!plainTitle.isEmpty {queries.append((plainTitle,mainArtist))}
-    for (name,by) in queries {
-        guard let results = try? await jsonArray("https://lrclib.net/api/search",["track_name":name,"artist_name":by]) else {continue}
+    // Named searches first (exact, then simpler spellings, then each other artist on the song),
+    // then a free-text search, whose results must match the title and an artist.
+    var queries: [[String:String]] = [["track_name":title,"artist_name":artist]]
+    if !plainTitle.isEmpty {
+        queries.append(["track_name":plainTitle,"artist_name":mainArtist])
+        for other in LyricsMatch.allArtists(artist,title:title).dropFirst().prefix(2) {
+            queries.append(["track_name":plainTitle,"artist_name":other])
+        }
+        queries.append(["q":"\(plainTitle) \(mainArtist)"])
+    }
+    var tried = Set<[String:String]>()
+    for query in queries where tried.insert(query).inserted {
+        guard let results = await lrclibJSON("search",query) as? [[String:Any]] else {continue}
         if Task.isCancelled {return nil}
-        let synced = results.compactMap { result -> (lines: [Line],gap: Double)? in
+        let checked = query["q"] == nil ? results : results.filter {
+            LyricsMatch.titleMatches($0["trackName"] as? String ?? "",title)
+                && LyricsMatch.artistMatches([$0["artistName"] as? String ?? ""],artist)
+        }
+        let synced = checked.compactMap { result -> (lines: [Line],gap: Double)? in
             let lines = parseLyrics(result["syncedLyrics"] as? String ?? "")
             guard !lines.isEmpty else {return nil}
             let length = (result["duration"] as? Double) ?? 0
@@ -181,8 +286,9 @@ private func lrclibLyrics(title: String,artist: String,album: String,duration: D
 
 // MARK: - NetEase Cloud Music
 
-/// NetEase lyrics, word-timed ("yrc") when it has them. With `wordTimedOnly`, nil unless word-timed.
-private func neteaseLyrics(title: String,artist: String,duration: Double,wordTimedOnly: Bool = false) async -> [Line]? {
+/// NetEase lyrics, word-timed ("yrc") when any of the matching versions has them, otherwise the
+/// first matching version's line-timed lyrics.
+private func neteaseLyrics(title: String,artist: String,duration: Double) async -> [Line]? {
     let query = "\(LyricsMatch.plainTitle(title)) \(LyricsMatch.mainArtist(artist))"
     guard let found = try? await lyricsJSON("https://music.163.com/api/search/get",[("s",query),("type","1"),("limit","10")]),
           let songs = (found["result"] as? [String:Any])?["songs"] as? [[String:Any]] else {return nil}
@@ -192,6 +298,7 @@ private func neteaseLyrics(title: String,artist: String,duration: Double,wordTim
         return LyricsMatch.titleMatches(song["name"] as? String ?? "",title)
             && LyricsMatch.artistMatches(artists,artist) && LyricsMatch.lengthMatches(length,duration)
     }
+    var lineTimed: [Line]?
     for song in matches.prefix(3) {
         if Task.isCancelled {return nil}
         guard let id = song["id"] as? Int,
@@ -200,11 +307,11 @@ private func neteaseLyrics(title: String,artist: String,duration: Double,wordTim
             let lines = LyricsMatch.clean(parseWordTimedLyrics(yrc),title:title,artist:artist)
             if lines.filter({!$0.words.isEmpty}).count >= 4 && lines.contains(where:{!$0.syllables.isEmpty}) {return lines}
         }
-        guard !wordTimedOnly,let text = (result["lrc"] as? [String:Any])?["lyric"] as? String else {continue}
+        guard lineTimed == nil,let text = (result["lrc"] as? [String:Any])?["lyric"] as? String else {continue}
         let lines = LyricsMatch.clean(parseLyrics(text),title:title,artist:artist)
-        if lines.filter({!$0.words.isEmpty}).count >= 4 {return lines}
+        if lines.filter({!$0.words.isEmpty}).count >= 4 {lineTimed = lines}
     }
-    return nil
+    return lineTimed
 }
 
 // MARK: - Kugou

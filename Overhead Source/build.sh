@@ -42,7 +42,17 @@ codesign --force --sign - "$saver"
 # survive rebuilds. Ad-hoc signatures change with every build and reset those grants.
 identity="${OVERHEAD_SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development|Developer ID Application/ {print $2; exit}')}"
 xattr -cr "$app" 2>/dev/null || true
-codesign --force --sign "${identity:--}" "$app"
+# iCloud Drive can tag the files again right after they're cleared. If codesign refuses them,
+# sign a clean copy outside the synced folder and put it back.
+if ! codesign --force --sign "${identity:--}" "$app" 2>/dev/null; then
+  clean="$(mktemp -d "${TMPDIR:-/tmp}/overhead-sign.XXXXXX")"
+  ditto --noextattr --norsrc "$app" "$clean/Overhead.app"
+  xattr -cr "$clean/Overhead.app" 2>/dev/null || true
+  codesign --force --sign "${identity:--}" "$clean/Overhead.app"
+  rm -rf "$app"
+  ditto --noextattr --norsrc "$clean/Overhead.app" "$app"
+  rm -rf "$clean"
+fi
 # An ad-hoc app loses its Accessibility access, and with it the volume and brightness keys.
 if [ -n "$identity" ] && codesign -dv "$app" 2>&1 | grep -q "Signature=adhoc"; then
   echo "error: $app is ad-hoc signed although \"$identity\" is available" >&2
