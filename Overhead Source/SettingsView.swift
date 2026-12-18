@@ -180,7 +180,7 @@ struct SettingsView: View {
     private func matchesSearch(_ page: Page) -> Bool {
         let keywords: String
         switch page {
-        case .general: keywords = "Mirror Camera Center Stage Head Tracking Live Activity Now Playing Menu Bar Notch Size Lyrics in Notch Blur Around Open Notch Artwork Background Compatibility Accessibility Now Playing Reset Settings Hide from Screen Capture Live Waveform Lock Sound Unlock Sound"
+        case .general: keywords = "Mirror Camera Center Stage Head Tracking Live Activity Now Playing Menu Bar Notch Size Lyrics in Notch Blur Around Open Notch Artwork Background Compatibility Accessibility Now Playing Reset Settings Uninstall Remove Delete Hide from Screen Capture Live Waveform Lock Sound Unlock Sound"
         case .sensory: keywords = "Silence Mode Volume Brightness Audio"
         case .lockScreen: keywords = "Lock Screen Player Frost Blur Frosted Widgets Battery Headphones Weather Background Artwork Lyrics Clock Style Serif Glass Live Album Covers Lock Sound Unlock Sound Keep Awake Screen Saver"
         case .battery: keywords = "Charging Power"
@@ -382,6 +382,8 @@ struct SettingsView: View {
                     desk.message = "Diagnostics copied"
                 }
                 Button("Reset Settings…"){confirmReset = true}
+                Button("Uninstall Overhead…"){Uninstaller.confirmAndRun(desk)}
+                    .help("Moves Overhead and its screen saver to the Trash and puts back what it changed.")
                 Button("Quit Overhead"){NSApp.terminate(nil)}
             }
         case .media:

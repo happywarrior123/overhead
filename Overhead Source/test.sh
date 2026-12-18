@@ -25,6 +25,7 @@ echo "Building test app…"
 bin="$app/Contents/MacOS/Overhead"
 # Start from empty settings every run.
 defaults delete local.finch.desktop.tests >/dev/null 2>&1
+rm -f "$out"/*.passed "$out"/*.result
 
 failed=()
 # run <name> <seconds> <args…>: runs one check with a time limit and reports pass or fail.
@@ -45,13 +46,35 @@ run() {
   fi
 }
 
+# later <name> <seconds> <args…>: like run, but alongside the other checks (for ones that only use
+# the network and never the screen). `collect` waits for them and prints their results.
+background=()
+later() {
+  local name=$1
+  background+=($name)
+  ( failed=(); run "$@" >"$out/$name.result"; (( ${#failed} == 0 )) && touch "$out/$name.passed" ) &
+}
+collect() {
+  local name
+  wait
+  for name in $background; do
+    cat "$out/$name.result"
+    [[ -e "$out/$name.passed" ]] || failed+=($name)
+  done
+  background=()
+}
+
 echo "Running checks…"
+$network && later lyrics-lookup 90 --lyrics-test
+$network && later weather-location 30 --weather-location-test
+$network && later album-cover 60 --album-cover-test
 run self-test 60 --self-test
 run lock-sounds 20 --lock-sound-test
 run level-pop-ups 20 --level-hud-preview "$out/levels.png"
 run changelog 20 --changelog-render "$out/changelog.png"
 run saver 20 --saver-render "$out"
 run saver-motion 30 --saver-motion-test
+run uninstall-plan 20 --uninstall-plan-test
 run notch-ui 90 --ui-test "$out/ui.png" --sample-track --side-volume-test
 run notch-size 90 --ui-test "$out/ui-size.png" --sample-track --notch-size-test
 run notch-slider 90 --ui-test "$out/ui-slider.png" --sample-track --notch-size-slider-test
@@ -62,9 +85,7 @@ run lock-input 60 --lock-input-test
 run lyrics-flow 60 --lyrics-flow-test
 run player-switch 30 --player-switch-test
 run crossfade 30 --crossfade-test
-$network && run lyrics-lookup 90 --lyrics-test
-$network && run weather-location 30 --weather-location-test
-$network && run album-cover 60 --album-cover-test
+collect
 $live && run music-probe 20 --music-probe
 $live && run live-lock 60 --live-lock-test
 

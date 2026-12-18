@@ -11,6 +11,10 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version:"0.49.0",date:"December 17, 2026",notes:[
+            "Uninstalling takes one click: Settings → General → Uninstall Overhead… puts your menu bar and sound settings back, moves Overhead, its screen saver and its files to the Trash, and quits. You can keep your settings for a later reinstall.",
+            "If Overhead won't open, the website has a one-line Terminal command that does the same.",
+        ]),
         Entry(version:"0.48.0",date:"December 15, 2026",notes:[
             "Lyrics no longer give up when a request fails. A slow or busy lyrics server, or a moment offline, used to leave a song on \"No timed lyrics\" for the whole play. Now the lookup tries again after 3 and 12 seconds, and if it still can't connect it says so.",
             "More songs find lyrics: LRCLIB also searches by free text and under each of a song's other artists, and every source understands Spotify's censored titles (\"Ni**as In Paris\"), \"Young Jeezy\" vs \"Jeezy\", and artists named only in symbols (\"¥$\").",

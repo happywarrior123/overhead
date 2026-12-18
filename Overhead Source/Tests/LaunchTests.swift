@@ -783,6 +783,43 @@ extension Delegate {
         print("Screen saver rendered at \(Int(screen.width))×\(Int(screen.height)) in \(SaverLayout.allCases.count) layouts")
         exit(0)
     }
+    if CommandLine.arguments.contains("--uninstall-plan-test") {
+        // Checks what Uninstall Overhead… would remove, without removing anything: the test app
+        // last, nothing outside ~/Library and the app, shared files left to the installed app, and
+        // settings, Keychain and permissions kept with "Keep my settings".
+        let library = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library").standardizedFileURL.path + "/"
+        let app = Bundle.main.bundleURL.standardizedFileURL
+        let full = Uninstaller.plan(keepSettings:false), kept = Uninstaller.plan(keepSettings:true)
+        func fail(_ text: String) -> Never {print(text);exit(51)}
+        // What the installed app would do, worked out but never run here.
+        let installed = Uninstaller.plan(keepSettings:false,id:"local.finch.desktop")
+        guard installed.keychainServices == ["local.finch.spotify"],installed.defaultsDomains == ["local.finch.desktop"],
+              installed.trash.allSatisfy({$0.standardizedFileURL == app || $0.standardizedFileURL.path.hasPrefix(library)}),
+              !installed.trash.contains(where:{["Finch","Application Support","Preferences","Screen Savers"].contains($0.lastPathComponent)}) else {
+            fail("The installed app's uninstall is wrong: \(installed)")
+        }
+        for plan in [full,kept] {
+            guard plan.trash.last?.standardizedFileURL == app else {fail("The app isn't moved to the Trash last: \(plan.trash)")}
+            for url in plan.trash.dropLast() where !url.standardizedFileURL.path.hasPrefix(library) {fail("Outside ~/Library: \(url.path)")}
+            if plan.trash.contains(where:{$0.path.contains("Screen Savers") || $0.path.contains("Application Support")}) || !plan.keychainServices.isEmpty {
+                fail("The test build would remove the installed app's files or Spotify sign-in")
+            }
+        }
+        guard full.defaultsDomains == [Bundle.main.bundleIdentifier!],full.resetPermissions else {fail("Settings aren't removed: \(full)")}
+        guard kept.defaultsDomains.isEmpty,!kept.resetPermissions,kept.trash == [Bundle.main.bundleURL] else {
+            fail("Keep my settings still removes data: \(kept)")
+        }
+        print("Uninstall would remove only Overhead's own files, app last; Keep my settings moves only the app")
+        exit(0)
+    }
+    if CommandLine.arguments.contains("--uninstall-run-test") {
+        // Really uninstalls this copy of the test app and its settings. Run by hand on a throwaway
+        // copy; not part of test.sh, since it leaves the copy in the Trash.
+        UserDefaults.standard.set("here",forKey:"uninstallProbe")
+        UserDefaults.standard.synchronize()
+        DispatchQueue.main.asyncAfter(deadline:.now() + 1) {Uninstaller.run(Uninstaller.plan(keepSettings:false),desk:self.m)}
+        return true
+    }
     if let i = CommandLine.arguments.firstIndex(of:"--lyrics-coverage"),CommandLine.arguments.indices.contains(i+1) {
         // Looks up each song in a tab-separated file (title, artists, album, seconds) in every
         // lyrics source on its own and in the app's normal order, and prints which found lyrics.
@@ -916,12 +953,12 @@ extension Delegate {
         // Renders Settings pages offscreen (tall, so a page fits without scrolling) to PNGs.
         isRunningUITest = true
         let folder = CommandLine.arguments[i+1]
-        let pages: [SettingsView.Page] = [.about,.media,.weather,.lockScreen]
+        let pages: [SettingsView.Page] = [.general,.about,.media,.weather,.lockScreen]
         func render(_ index: Int) {
             guard index < pages.count else {exit(0)}
             SettingsView.lastPage = pages[index]
             let host = NSHostingView(rootView:SettingsView(desk:m,updates:updates))
-            host.frame = NSRect(x:0,y:0,width:640,height:2600)
+            host.frame = NSRect(x:0,y:0,width:640,height:3000)
             let window = NSWindow(contentRect:host.frame,styleMask:.borderless,backing:.buffered,defer:false)
             window.contentView = host
             DispatchQueue.main.asyncAfter(deadline:.now()+0.8) {

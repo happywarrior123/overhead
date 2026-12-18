@@ -42,15 +42,15 @@
 
   <main id="main">
     <section class="hero wrap" aria-labelledby="hero-title">
-      <a class="badge" href="https://github.com/happywarrior123/overhead/releases/tag/v0.48.0">
+      <a class="badge" href="https://github.com/happywarrior123/overhead/releases/tag/v0.49.0">
         <span class="badge-dot" aria-hidden="true"></span>
-        Version 0.48.0 is out
+        Version 0.49.0 is out
         <span aria-hidden="true">›</span>
       </a>
       <h1 id="hero-title">Your music, right<br><span>where the notch is.</span></h1>
       <p class="lede">Playback controls, synced lyrics, a lock screen player and everyday Mac controls, tucked into the top of your screen.</p>
       <div class="actions">
-        <a class="button dark" href="https://github.com/happywarrior123/overhead/releases/download/v0.48.0/Overhead-0.48.0-Mac-arm64.zip">
+        <a class="button dark" href="https://github.com/happywarrior123/overhead/releases/download/v0.49.0/Overhead-0.49.0-Mac-arm64.zip">
           <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15"><path d="M8 1.5v8.2m0 0L4.6 6.4M8 9.7l3.4-3.3M2.5 11.5v1.2c0 .7.6 1.3 1.3 1.3h8.4c.7 0 1.3-.6 1.3-1.3v-1.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Download for Mac
         </a>
@@ -232,6 +232,12 @@
           <p>Use the Terminal installer below, or download and unzip the app and open Overhead.app. The download is ad-hoc signed. If macOS blocks it, follow the <a href="https://github.com/happywarrior123/overhead#build-from-source">local build instructions</a>. Use Settings → General → Setup and permissions to grant access for the features you use.</p>
         </details>
         <details>
+          <summary>How do I uninstall it?</summary>
+          <p>In Overhead, go to Settings → General → Uninstall Overhead… and confirm. It puts your menu bar and sound settings back and moves the app, its screen saver and its files to the Trash. You can keep your settings in case you reinstall.</p>
+          <p>If Overhead won’t open, paste this into Terminal. It lists what it will remove and asks first. <a href="uninstall.sh">View the uninstaller script</a>.</p>
+          <pre><code>/bin/bash -c &#x27;f=$(mktemp -t overhead-uninstall) &amp;&amp; /usr/bin/curl --proto =https --proto-redir =https -fsSL https://happywarrior123.github.io/overhead/uninstall.sh -o &quot;$f&quot; &amp;&amp; /bin/bash &quot;$f&quot;; result=$?; rm -f -- &quot;$f&quot;; exit &quot;$result&quot;&#x27;</code></pre>
+        </details>
+        <details>
           <summary>How do I get updates?</summary>
           <p>Overhead checks its GitHub releases once a day and shows what’s new in Settings → About. You can turn the check off there too.</p>
         </details>
@@ -262,7 +268,7 @@
         <div class="field-row" data-for-kinds="bug glitch">
           <label class="field">
             <span>Overhead version <em>optional</em></span>
-            <input name="version" type="text" maxlength="20" placeholder="0.48.0 (Settings → About)">
+            <input name="version" type="text" maxlength="20" placeholder="0.49.0 (Settings → About)">
           </label>
           <label class="field">
             <span>Mac and macOS <em>optional</em></span>
@@ -283,13 +289,13 @@
       <h2 id="download-title">Get Overhead.<br><span>It’s free.</span></h2>
       <p>Download the Mac app, or grab the development package with the source, tests and setup instructions.</p>
       <div class="actions">
-        <a class="button dark" href="https://github.com/happywarrior123/overhead/releases/download/v0.48.0/Overhead-0.48.0-Mac-arm64.zip">
+        <a class="button dark" href="https://github.com/happywarrior123/overhead/releases/download/v0.49.0/Overhead-0.49.0-Mac-arm64.zip">
           <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15"><path d="M8 1.5v8.2m0 0L4.6 6.4M8 9.7l3.4-3.3M2.5 11.5v1.2c0 .7.6 1.3 1.3 1.3h8.4c.7 0 1.3-.6 1.3-1.3v-1.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Download for Mac
         </a>
-        <a class="button light" href="https://github.com/happywarrior123/overhead/releases/download/v0.48.0/Overhead-0.48.0-Mac-Development.zip">Development ZIP</a>
+        <a class="button light" href="https://github.com/happywarrior123/overhead/releases/download/v0.49.0/Overhead-0.49.0-Mac-Development.zip">Development ZIP</a>
       </div>
-      <a class="meta link" href="https://github.com/happywarrior123/overhead/releases/tag/v0.48.0">Read the v0.48.0 release notes <span aria-hidden="true">↗</span></a>
+      <a class="meta link" href="https://github.com/happywarrior123/overhead/releases/tag/v0.49.0">Read the v0.49.0 release notes <span aria-hidden="true">↗</span></a>
 
       <div class="terminal" id="terminal-install">
         <div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i><span>Install with Terminal</span></div>

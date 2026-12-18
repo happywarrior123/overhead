@@ -231,6 +231,8 @@ h2 { font-size: clamp(34px, 4.6vw, 50px); line-height: 1.05; }
 }
 .questions details[open] summary::after { transform: translateY(-50%) rotate(45deg); }
 .questions details p { color: var(--muted); padding: 0 36px 22px 0; }
+.questions details p:has(+ pre), .questions details p:has(+ p) { padding-bottom: 12px; }
+.questions details pre { margin: 0 36px 22px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; white-space: pre-wrap; word-break: break-all; font: 12.5px/1.6 var(--mono); }
 
 /* Download */
 .download { text-align: center; padding: 110px 0 30px; }
@@ -321,3 +323,6 @@ h2 { font-size: clamp(34px, 4.6vw, 50px); line-height: 1.05; }
   html { scroll-behavior: auto; }
   * { animation: none !important; transition: none !important; }
 }
+
+/* The showcase is a little wider than the page; don't let that scroll sideways. */
+html, body { overflow-x: clip; }
