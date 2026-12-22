@@ -113,7 +113,13 @@ enum LockScreenPrefs {
     static var coversClock: Bool { clock != .system && LockScreenWallpaper.canCoverClock }
 
     /// Expanded without lyrics, Album Cover fills the screen with the cover (animated when it can).
-    @MainActor static func coverFillsScreen(_ desk: Desk) -> Bool { fullCoverBackdrop }
+    /// A tall poster or a slim banner would be mostly cropped away, so it's shown whole instead,
+    /// unless Apple Music has the album's own cover.
+    @MainActor static func coverFillsScreen(_ desk: Desk) -> Bool {
+        guard fullCoverBackdrop else {return false}
+        let album = AppleMusicArtwork.shared.current
+        return CoverShape.fillsScreen(album?.key == AppleMusicArtwork.key(desk.track) ? album?.cover ?? desk.artwork : desk.artwork)
+    }
 
     /// Turns the old "Live Album Cover" choice into Album Cover with live covers on.
     static func migrate() {
@@ -260,8 +266,10 @@ struct LockScreenPlayerView: View {
     /// The slim pill: artwork, song, progress and the three transport buttons in one row.
     private func pillLayout(_ size: CGSize) -> some View {
         HStack(spacing:12) {
-            Cover(image:desk.artwork,cornerRadius:10,placeholderFont:.system(size:22))
-                .frame(width:LockScreenGeometry.pillArtwork,height:LockScreenGeometry.pillArtwork)
+            SizedCover(image:desk.artwork,side:LockScreenGeometry.pillArtwork,maxWidth:LockScreenGeometry.pillArtwork * 1.6,
+                       cornerRadius:10,placeholderFont:.system(size:22))
+                // The pill stays the same height whatever the cover's shape.
+                .frame(height:LockScreenGeometry.pillArtwork)
                 .shadow(color:.black.opacity(0.25),radius:5,y:2)
             VStack(alignment:.leading,spacing:2) {
                 SongLine(desk.track.title) {Text($0).font(.system(size:13,weight:.bold)).lineLimit(1)}
@@ -301,20 +309,25 @@ struct LockScreenPlayerView: View {
                 .onTapGesture(perform:stepBack)
                 .accessibilityHidden(true)
             if lyricsShown {
-                let column = min(500,size.width - layout.side - 56 - 80)
-                let left = (size.width - (layout.side + 56 + column)) / 2
-                bigArtwork(side:layout.side)
+                // A wide cover leaves the lyrics at least the width they'd have beside a square one
+                // on a small screen.
+                let cover = coverSize(layout,maxWidth:max(layout.side,size.width - 56 - 80 - 420))
+                let column = min(500,size.width - cover.width - 56 - 80)
+                let left = (size.width - (cover.width + 56 + column)) / 2
+                bigArtwork(side:layout.side,maxWidth:cover.width)
+                    .frame(height:layout.side)
                     .offset(x:left,y:layout.artworkTop)
                     .transition(.opacity)
                 // Centered on the screen's middle, between the clock and the controls card.
                 let half = max(layout.side / 2,min(size.height * 0.24,layout.cardTop - 16 - size.height / 2))
                 LockScreenLyrics(desk:desk)
                     .frame(width:column,height:half * 2)
-                    .offset(x:left + layout.side + 56,y:size.height / 2 - half)
+                    .offset(x:left + cover.width + 56,y:size.height / 2 - half)
                     .transition(.opacity.combined(with:.offset(x:30)))
             } else if !coverFills {
-                bigArtwork(side:layout.side)
-                    .offset(x:(size.width - layout.side) / 2,y:layout.artworkTop)
+                bigArtwork(side:layout.side,maxWidth:size.width - 80)
+                    .frame(width:size.width,height:layout.side)
+                    .offset(y:layout.artworkTop)
                     .transition(.opacity.combined(with:.scale(scale:0.9)))
             }
             let width = coverFills ? fittedCardWidth(minimum:340)
@@ -327,10 +340,15 @@ struct LockScreenPlayerView: View {
         .transition(.opacity)
     }
 
-    private func bigArtwork(side: CGFloat) -> some View {
+    private var bigCover: NSImage? { sharpCover ?? desk.artwork }
+
+    private func coverSize(_ layout: LockScreenGeometry.Immersive,maxWidth: CGFloat) -> CGSize {
+        CoverShape.size(bigCover,side:layout.side,maxWidth:maxWidth,maxHeight:layout.side)
+    }
+
+    private func bigArtwork(side: CGFloat,maxWidth: CGFloat) -> some View {
         Button(action:stepBack) {
-            Cover(image:sharpCover ?? desk.artwork,cornerRadius:max(12,side * 0.035),placeholderFont:.system(size:side * 0.22))
-                .frame(width:side,height:side)
+            SizedCover(image:bigCover,side:side,maxWidth:maxWidth,cornerRadius:max(12,side * 0.035),placeholderFont:.system(size:side * 0.22))
                 .shadow(color:.black.opacity(0.35),radius:24,y:10)
         }
         .accessibilityLabel("Shrink player")

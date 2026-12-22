@@ -203,9 +203,9 @@ struct ReferencePlayer: View {
                     // Bring the app that's playing to the front.
                     else if hasTrack && desk.openPlayingApp() {}
                 } label: {
-                    Cover(image:desk.artwork)
+                    SizedCover(image:desk.artwork,side:cameraArtworkSide,maxWidth:cameraArtworkSide * 1.6)
                         .sharedArtwork(artworkNamespace)
-                        .frame(width:cameraArtworkSide,height:cameraArtworkSide)
+                        .frame(height:cameraArtworkSide)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(onArtworkTap != nil ? "Enlarge artwork" :

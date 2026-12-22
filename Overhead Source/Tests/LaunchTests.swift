@@ -1028,6 +1028,112 @@ extension Delegate {
         }
         return true
     }
+    if let i = CommandLine.arguments.firstIndex(of:"--cover-shapes"),CommandLine.arguments.indices.contains(i+1) {
+        // Draws the notch and the lock screen player with a square, a wide (16:9), a tall (2:3) and
+        // a banner (3:1) cover, and measures each: the whole picture shows, at its own proportions.
+        // The picture's opposite ends are magenta and cyan, so a cropped or stretched one is caught.
+        isRunningUITest = true
+        let folder = URL(fileURLWithPath:CommandLine.arguments[i+1])
+        let shapes: [(name: String,size: NSSize)] = [("square",NSSize(width:600,height:600)),("wide",NSSize(width:960,height:540)),
+                                                     ("tall",NSSize(width:480,height:720)),("banner",NSSize(width:1200,height:400))]
+        func picture(_ size: NSSize) -> NSImage {
+            NSImage(size:size,flipped:false) { rect in
+                // The banner is see-through between its ends, like a title logo.
+                if rect.width < rect.height * 2.5 {NSGradient(starting:.systemOrange,ending:.systemIndigo)?.draw(in:rect,angle:30)}
+                let across = rect.width >= rect.height, band = max(rect.width,rect.height) * 0.16
+                NSColor(srgbRed:1,green:0,blue:1,alpha:1).setFill()
+                (across ? NSRect(x:0,y:0,width:band,height:rect.height) : NSRect(x:0,y:0,width:rect.width,height:band)).fill()
+                NSColor(srgbRed:0,green:1,blue:1,alpha:1).setFill()
+                (across ? NSRect(x:rect.width-band,y:0,width:band,height:rect.height) : NSRect(x:0,y:rect.height-band,width:rect.width,height:band)).fill()
+                return true
+            }
+        }
+        /// The proportions of the area between the two ends, or nil if either end is missing.
+        func measure(_ image: CGImage) -> (ratio: Double,width: Int)? {
+            let w = image.width,h = image.height
+            var bytes = [UInt8](repeating:0,count:w*h*4)
+            guard let context = CGContext(data:&bytes,width:w,height:h,bitsPerComponent:8,bytesPerRow:w*4,space:CGColorSpace(name:CGColorSpace.sRGB)!,
+                                          bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else {return nil}
+            context.draw(image,in:CGRect(x:0,y:0,width:w,height:h))
+            var left = w,right = -1,top = h,bottom = -1,magenta = 0,cyan = 0
+            for y in 0..<h { for x in 0..<w {
+                let o = (y*w+x)*4, r = bytes[o],g = bytes[o+1],b = bytes[o+2]
+                let isMagenta = r > 215 && g < 70 && b > 215, isCyan = r < 70 && g > 215 && b > 215
+                guard isMagenta || isCyan else {continue}
+                if isMagenta {magenta += 1} else {cyan += 1}
+                left = min(left,x); right = max(right,x); top = min(top,y); bottom = max(bottom,y)
+            } }
+            guard magenta > 12,cyan > 12 else {return nil}
+            return (Double(right-left+1)/Double(bottom-top+1),right-left+1)
+        }
+        var problems: [String] = []
+        var squareAreas: [String:Double] = [:]
+        // `slack` covers the rounded corners, which hide the ends' corners in the small views.
+        func check(_ image: CGImage?,_ view: String,_ shape: (name: String,size: NSSize),slack: Double = 0.06) {
+            guard let image else {problems.append("\(view)/\(shape.name) didn't draw");return}
+            try? NSBitmapImageRep(cgImage:image).representation(using:.png,properties:[:])?
+                .write(to:folder.appendingPathComponent("cover-\(view)-\(shape.name).png"))
+            let wanted = shape.size.width / shape.size.height
+            guard let found = measure(image) else {problems.append("\(view)/\(shape.name) is cropped");return}
+            print(String(format:"%@ %@: %.2f (picture %.2f), %d px wide",view,shape.name,found.ratio,wanted,found.width))
+            if abs(found.ratio / wanted - 1) > slack {problems.append(String(format:"%@/%@ is %.2f, not %.2f",view,shape.name,found.ratio,wanted))}
+            // As big to the eye as a square cover: never spilling out of its place, never tiny.
+            let area = Double(found.width * found.width) / found.ratio
+            if shape.name == "square" {squareAreas[view] = area}
+            else if let square = squareAreas[view],!(0.4...1.2).contains(area / square) {
+                problems.append(String(format:"%@/%@ covers %.2f of a square cover's area",view,shape.name,area / square))
+            }
+        }
+        // The other checks share these settings, so they're put back at the end.
+        let changed = [LockScreenPrefs.widgets,LockScreenPrefs.backdrop,"theme","notchArtworkBackground","lyrics"]
+        let saved = changed.map {defaults.object(forKey:$0)}
+        defaults.set(false,forKey:LockScreenPrefs.widgets)
+        defaults.set("Dark",forKey:"theme")
+        defaults.set(false,forKey:"notchArtworkBackground")
+        m.track = Track(title:"The Great British Bake Off",artist:"Channel 4",album:"Series 12",source:"Spotify",position:47,duration:224,playing:false)
+        m.lyrics = true
+        m.sampleLyricsForUITest()
+        m.notchPage = .player
+        m.compactMediaVisible = true
+        showingMedia = true
+        func shot() -> CGImage? {
+            guard let view = panel.contentView,let bitmap = view.bitmapImageRepForCachingDisplay(in:view.bounds) else {return nil}
+            view.cacheDisplay(in:view.bounds,to:bitmap)
+            return bitmap.cgImage
+        }
+        func lock(_ layout: LockScreenPlayer.PreviewLayout) -> CGImage? {
+            LockScreenPlayer.preview(desk:m,layout:layout,backdrop:false)?.cgImage(forProposedRect:nil,context:nil,hints:nil)
+        }
+        let after = {(delay: Double,work: @escaping () -> Void) in DispatchQueue.main.asyncAfter(deadline:.now()+delay,execute:work)}
+        func run(_ index: Int) {
+            guard index < shapes.count else {
+                for (key,value) in zip(changed,saved) {defaults.set(value,forKey:key)}
+                guard problems.isEmpty else {print("Covers: " + problems.joined(separator:"; "));exit(52)}
+                print("Square, wide, tall and banner covers show whole in the notch and on the lock screen")
+                exit(0)
+            }
+            let shape = shapes[index]
+            m.artwork = picture(shape.size)
+            defaults.set("Wallpaper",forKey:LockScreenPrefs.backdrop)
+            check(lock(.card),"pill",shape,slack:0.12)
+            check(lock(.album),"expanded",shape)
+            check(lock(.lyrics),"lyrics",shape)
+            // Album Cover fills the screen, except with a cover it would mostly crop away.
+            defaults.set("Album Cover",forKey:LockScreenPrefs.backdrop)
+            if shape.name == "tall" || shape.name == "banner" {check(lock(.album),"fullscreen",shape)}
+            setPresentation(.closed)
+            draw()
+            after(1.0) {
+                // A few points tall, so a pixel either way counts for more.
+                check(shot(),"closed",shape,slack:0.2)
+                self.setPresentation(.pinned)
+                self.draw()
+                after(0.9) {check(shot(),"open",shape,slack:0.16);run(index + 1)}
+            }
+        }
+        run(0)
+        return true
+    }
     if CommandLine.arguments.contains("--settings-preview") {
         isRunningUITest = true
         status.isVisible = false

@@ -11,6 +11,10 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version:"0.50.0",date:"December 22, 2026",notes:[
+            "Covers that aren't square, like video stills, show posters and title logos, now show whole at their own shape in the notch and on the lock screen. They used to be cropped, or to spill over the title, the clock or the lyrics.",
+            "A tall poster or a slim banner no longer fills the lock screen cropped with Album Cover on: it's shown whole over its own blurred colors.",
+        ]),
         Entry(version:"0.49.0",date:"December 17, 2026",notes:[
             "Uninstalling takes one click: Settings → General → Uninstall Overhead… puts your menu bar and sound settings back, moves Overhead, its screen saver and its files to the Trash, and quits. You can keep your settings for a later reinstall.",
             "If Overhead won't open, the website has a one-line Terminal command that does the same.",

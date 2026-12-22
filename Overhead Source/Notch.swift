@@ -274,9 +274,8 @@ struct NotchCompact: View {
         VStack(spacing:0) {
             HStack(spacing:0) {
                 if hasMedia && desk.hud == nil {
-                    Cover(image:desk.artwork,cornerRadius:4,placeholderFont:.system(size:8,weight:.semibold))
-                        .frame(width:geometry.wing-5,height:geometry.wing-5)
-                        .clipped()
+                    SizedCover(image:desk.artwork,side:geometry.wing-5,maxWidth:geometry.wing-3,maxHeight:geometry.wing-1,
+                               cornerRadius:4,placeholderFont:.system(size:8,weight:.semibold))
                         .frame(width:geometry.wing)
                         .transition(.opacity.combined(with:.scale(scale:0.6)))
                 }
