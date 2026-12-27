@@ -32,21 +32,26 @@ extension Desk {
         return nil
     }
 
-    /// A cover sharp enough for a Retina screen: up to 1400 px, JPEG under 900 KB.
+    /// A cover sharp enough for a Retina screen: up to 1400 px on its longer side, at its own shape,
+    /// JPEG under 900 KB.
     func makeSaverCover(_ image: NSImage) -> Data? {
         guard let cg = image.cgImage(forProposedRect:nil,context:nil,hints:nil),cg.width > 0,cg.height > 0 else {return nil}
-        let side = min(1400,max(cg.width,cg.height))
-        guard let bitmap = NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:side,pixelsHigh:side,bitsPerSample:8,
+        let ratio = CoverShape.ratio(NSImage(cgImage:cg,size:.zero))
+        let longest = CGFloat(min(1400,max(cg.width,cg.height)))
+        let size = CGSize(width:max(1,(longest * min(1,ratio)).rounded()),height:max(1,(longest / max(1,ratio)).rounded()))
+        guard let bitmap = NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:Int(size.width),pixelsHigh:Int(size.height),bitsPerSample:8,
                                              samplesPerPixel:4,hasAlpha:true,isPlanar:false,colorSpaceName:.deviceRGB,
                                              bytesPerRow:0,bitsPerPixel:0),
               let context = NSGraphicsContext(bitmapImageRep:bitmap) else {return nil}
-        let size = CGFloat(side)
-        let scale = max(size/CGFloat(cg.width),size/CGFloat(cg.height))
+        let scale = max(size.width/CGFloat(cg.width),size.height/CGFloat(cg.height))
         let width = CGFloat(cg.width)*scale,height = CGFloat(cg.height)*scale
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = context
         context.imageInterpolation = .high
-        context.cgContext.draw(cg,in:CGRect(x:(size-width)/2,y:(size-height)/2,width:width,height:height))
+        // Behind see-through pictures, such as title logos, as in the notch.
+        context.cgContext.setFillColor(gray:0.16,alpha:1)
+        context.cgContext.fill(CGRect(origin:.zero,size:size))
+        context.cgContext.draw(cg,in:CGRect(x:(size.width-width)/2,y:(size.height-height)/2,width:width,height:height))
         NSGraphicsContext.restoreGraphicsState()
         for quality in [0.86,0.74,0.6,0.45] {
             if let data = bitmap.representation(using:.jpeg,properties:[.compressionFactor:quality]),data.count < 900_000 {

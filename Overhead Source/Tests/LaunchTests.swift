@@ -934,7 +934,17 @@ extension Delegate {
                     print("Wrong line after the change: \(activeLine() ?? "none")");exit(5)
                 }
                 OverheadUpdateSaverPreview(saver,snapshot(.fullArtwork,at:43))
-                guard layers(root).contains(where:{$0.animation(forKey:"pan") != nil}) else {print("The full-screen cover doesn't pan");exit(6)}
+                func panPath() -> String? {
+                    layers(root).compactMap {($0.animation(forKey:"pan") as? CAPropertyAnimation)?.keyPath}.first
+                }
+                guard panPath() == "position.y" else {print("The full-screen cover doesn't pan up and down");exit(6)}
+                // A cover wider than the screen pans from side to side.
+                self.m.artwork = NSImage(size:NSSize(width:960,height:540),flipped:false) { rect in
+                    NSGradient(colors:[.orange,.purple,.blue])?.draw(in:rect,angle:-60)
+                    return true
+                }
+                OverheadUpdateSaverPreview(saver,snapshot(.fullArtwork,at:43.2))
+                guard panPath() == "position.x" else {print("A wide full-screen cover doesn't pan sideways: \(panPath() ?? "still")");exit(9)}
                 UserDefaults.standard.set(false,forKey:"saverArtworkMotion")
                 OverheadUpdateSaverPreview(saver,snapshot(.fullArtwork,at:43.5))
                 guard !layers(root).contains(where:{$0.animation(forKey:"pan") != nil || $0.animation(forKey:"turn") != nil}) else {
@@ -1029,7 +1039,7 @@ extension Delegate {
         return true
     }
     if let i = CommandLine.arguments.firstIndex(of:"--cover-shapes"),CommandLine.arguments.indices.contains(i+1) {
-        // Draws the notch and the lock screen player with a square, a wide (16:9), a tall (2:3) and
+        // Draws the notch, the lock screen player and the screen saver with a square, a wide (16:9), a tall (2:3) and
         // a banner (3:1) cover, and measures each: the whole picture shows, at its own proportions.
         // The picture's opposite ends are magenta and cyan, so a cropped or stretched one is caught.
         isRunningUITest = true
@@ -1104,12 +1114,24 @@ extension Delegate {
         func lock(_ layout: LockScreenPlayer.PreviewLayout) -> CGImage? {
             LockScreenPlayer.preview(desk:m,layout:layout,backdrop:false)?.cgImage(forProposedRect:nil,context:nil,hints:nil)
         }
+        let screen = NSRect(x:0,y:0,width:1470,height:956)
+        guard let saverURL = Bundle.main.url(forResource:"Overhead",withExtension:"saver"),
+              let saver = OverheadCreateSaverPreview(saverURL,screen) else {exit(94)}
+        let saverWindow = NSWindow(contentRect:screen,styleMask:[.borderless],backing:.buffered,defer:false)
+        saverWindow.contentView = saver
+        func saverShot(_ layout: SaverLayout,lyrics: Bool) -> CGImage? {
+            var data = m.saverSnapshot(includeMedia:true,layout:layout)
+            if !lyrics {data["lyricContext"] = nil}
+            OverheadUpdateSaverPreview(saver,data)
+            return OverheadSaverPreviewImage(saver)?.cgImage
+        }
         let after = {(delay: Double,work: @escaping () -> Void) in DispatchQueue.main.asyncAfter(deadline:.now()+delay,execute:work)}
         func run(_ index: Int) {
             guard index < shapes.count else {
                 for (key,value) in zip(changed,saved) {defaults.set(value,forKey:key)}
                 guard problems.isEmpty else {print("Covers: " + problems.joined(separator:"; "));exit(52)}
-                print("Square, wide, tall and banner covers show whole in the notch and on the lock screen")
+                _ = saverWindow
+                print("Square, wide, tall and banner covers show whole in the notch, on the lock screen and in the screen saver")
                 exit(0)
             }
             let shape = shapes[index]
@@ -1121,6 +1143,14 @@ extension Delegate {
             // Album Cover fills the screen, except with a cover it would mostly crop away.
             defaults.set("Album Cover",forKey:LockScreenPrefs.backdrop)
             if shape.name == "tall" || shape.name == "banner" {check(lock(.album),"fullscreen",shape)}
+            check(saverShot(.artworkAndLyrics,lyrics:true),"saver-lyrics",shape)
+            check(saverShot(.artworkAndLyrics,lyrics:false),"saver-cover",shape)
+            // Full-Screen Artwork follows the same rule as Album Cover. The wide one is only drawn.
+            if shape.name == "tall" || shape.name == "banner" {check(saverShot(.fullArtwork,lyrics:true),"saver-full",shape)}
+            else if let image = saverShot(.fullArtwork,lyrics:true) {
+                try? NSBitmapImageRep(cgImage:image).representation(using:.png,properties:[:])?
+                    .write(to:folder.appendingPathComponent("cover-saver-full-\(shape.name).png"))
+            }
             setPresentation(.closed)
             draw()
             after(1.0) {

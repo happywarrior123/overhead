@@ -92,6 +92,15 @@ static CGImageRef CreateThumbnail(NSData *data, NSInteger side) CF_RETURNS_RETAI
     return image;
 }
 
+/// A cover's width over its height. Not every cover is square: shows and videos have wide stills,
+/// tall posters and title banners.
+static CGFloat CoverRatio(id cover) {
+    CGImageRef image = (__bridge CGImageRef)cover;
+    if (!image || !CGImageGetWidth(image) || !CGImageGetHeight(image)) return 1;
+    CGFloat ratio = (CGFloat)CGImageGetWidth(image)/CGImageGetHeight(image);
+    return fabs(ratio-1) < .05 ? 1 : ratio;
+}
+
 static CIContext *SharedContext(void) {
     static CIContext *context;
     static dispatch_once_t once;
@@ -104,7 +113,7 @@ static CGImageRef CreateBlurred(NSData *data) CF_RETURNS_RETAINED {
     CGImageRef small = CreateThumbnail(data,360);
     if (!small) return NULL;
     CIImage *input = [CIImage imageWithCGImage:small];
-    CGFloat sigma = MAX(8,input.extent.size.width*.075);
+    CGFloat sigma = MAX(8,MAX(input.extent.size.width,input.extent.size.height)*.075);
     CIImage *soft = [[[input imageByClampingToExtent] imageByApplyingGaussianBlurWithSigma:sigma]
                      imageByApplyingFilter:@"CIColorControls" withInputParameters:@{kCIInputSaturationKey:@1.4,
                                                                                      kCIInputBrightnessKey:@-.03}];
@@ -225,6 +234,7 @@ static NSAttributedString *HighlightedLine(NSDictionary *row, NSFont *font, doub
 @property(strong) NSTimer *ticker;
 @property BOOL directUpdates;
 @property CGFloat laidOutScale, panSlack;
+@property BOOL panSideways;
 @property(copy) NSString *shownStatus;
 
 @property(strong) CALayer *ambient, *backdrop, *sharpArt, *blurA, *blurB, *grain, *media, *coverShadow, *coverLayer,
@@ -510,13 +520,17 @@ static void ApplyScale(CALayer *layer, CGFloat scale) {
     CGFloat s = MIN(width/1470,height/956);
     NSDictionary *data = self.liveTrack;
     NSString *mode = [self modeFor:data];
-    BOOL clock = [mode isEqual:@"clock"], full = [mode isEqual:@"full"];
+    // A tall poster or a slim banner would lose most of its picture filling the screen, so it's
+    // shown whole over its own colors instead, as on the lock screen.
+    CGFloat ratio = CoverRatio(self.cover);
+    BOOL clock = [mode isEqual:@"clock"], fullLayout = [mode isEqual:@"full"];
+    BOOL full = fullLayout && ratio >= .9 && ratio <= 2.2;
     BOOL glass = Number(data[@"glassCard"],1) != 0, clear = Number(data[@"clearGlass"],0) == 1;
     BOOL depth = Number(data[@"depth"],1) != 0, blur = Number(data[@"blur"],1) != 0;
     BOOL motion = Number(data[@"motion"],1) == 1 && !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion;
     double duration = Number(data[@"duration"],0);
     BOOL hasCover = self.cover != nil;
-    BOOL lyrics = !clock && !full && self.lyrics.count > 0 && width >= 600*s;
+    BOOL lyrics = !clock && !fullLayout && self.lyrics.count > 0 && width >= 600*s;
     BOOL modeChanged = self.mode && ![mode isEqual:self.mode];
     self.mode = mode;
 
@@ -551,8 +565,9 @@ static void ApplyScale(CALayer *layer, CGFloat scale) {
     self.blurB.bounds = CGRectMake(0,0,diagonal*1.55,diagonal*1.55);
     self.blurB.position = CGPointMake(width*.62,height*.4);
     self.blurB.transform = CATransform3DMakeScale(-1,1,1);
-    CGFloat artSide = MAX(width,height)*(motion ? 1.06 : 1);
-    self.sharpArt.bounds = CGRectMake(0,0,artSide,artSide);
+    // Fills the screen at the cover's own shape, so nothing is cropped that could pan into view.
+    CGFloat artWidth = MAX(width,height*ratio)*(motion ? 1.06 : 1), artHeight = artWidth/ratio;
+    self.sharpArt.bounds = CGRectMake(0,0,artWidth,artHeight);
     self.sharpArt.position = CGPointMake(width/2,height/2);
     for (NSUInteger i = 0; i < self.blobs.count; i++) {
         CGFloat side = diagonal*(i == 1 ? .9 : .8);
@@ -561,7 +576,8 @@ static void ApplyScale(CALayer *layer, CGFloat scale) {
         self.blobs[i].position = CGPointMake(width*centers[i].x,height*centers[i].y);
     }
     [CATransaction setDisableActions:!animated];
-    [self setMotion:motion slack:(artSide-height)/2 width:width height:height];
+    CGFloat slackX = (artWidth-width)/2, slackY = (artHeight-height)/2;
+    [self setMotion:motion slack:MAX(slackX,slackY) sideways:slackX > slackY width:width height:height];
 
     // Darker toward the bottom (and the top, for the corner clock), like the lock screen. With
     // Background Blur off the sharp cover sits behind everything, so it's dimmed more.
@@ -580,21 +596,29 @@ static void ApplyScale(CALayer *layer, CGFloat scale) {
     CGFloat artworkTop = height-fmax(56*s,height*.1);
     CGFloat artworkBottom = cardY+cardHeight+18*s;
     CGFloat side = fmax(0,fmin(width-80*s,artworkTop-artworkBottom));
-    CGFloat column = fmin(520*s,width-side-64*s-80*s);
-    CGFloat left = lyrics ? (width-(side+64*s+column))/2 : (width-side)/2;
-    CGRect cover = CGRectMake(left,artworkBottom,side,side);
-    CGFloat radius = fmax(12*s,side*.035);
+    // Covers that aren't square take about as much area as a square one, within the room there is
+    // (beside lyrics, leaving them a readable column).
+    CGFloat coverWidth = side, coverHeight = side;
+    if (ratio != 1) {
+        CGFloat most = lyrics ? fmax(side,width-64*s-80*s-480*s) : width-80*s;
+        coverWidth = fmin(side*sqrt(ratio),fmin(most,side*ratio));
+        coverHeight = coverWidth/ratio;
+    }
+    CGFloat column = fmin(520*s,width-coverWidth-64*s-80*s);
+    CGFloat left = lyrics ? (width-(coverWidth+64*s+column))/2 : (width-coverWidth)/2;
+    CGRect cover = CGRectMake(left,artworkBottom+(side-coverHeight)/2,coverWidth,coverHeight);
+    CGFloat radius = fmax(12*s,side*.035)*(side > 0 ? fmin(1,fmin(coverWidth,coverHeight)/side) : 1);
     self.media.opacity = clock ? 0 : 1;
     self.coverLayer.frame = cover;
     self.coverLayer.cornerRadius = radius;
     self.coverLayer.borderWidth = 1;
     self.coverLayer.opacity = !full && hasCover ? 1 : 0;
     self.coverShadow.frame = cover;
-    SetRoundedShadowPath(self.coverShadow,CGSizeMake(side,side),radius);
+    SetRoundedShadowPath(self.coverShadow,cover.size,radius);
     self.coverShadow.shadowOpacity = !full && hasCover ? (depth ? .5 : .3) : 0;
     self.coverShadow.shadowRadius = (depth ? 44 : 26)*s;
     self.coverShadow.shadowOffset = CGSizeMake(0,-(depth ? 22 : 12)*s);
-    self.lyricsLayer.frame = CGRectMake(left+side+64*s,artworkBottom,fmax(0,column),side);
+    self.lyricsLayer.frame = CGRectMake(left+coverWidth+64*s,artworkBottom,fmax(0,column),side);
     self.lyricsLayer.opacity = lyrics ? 1 : 0;
 
     // The song card.
@@ -652,7 +676,7 @@ static void ApplyScale(CALayer *layer, CGFloat scale) {
 
 /// Slow motion behind everything: the color fields turn and drift, the full-screen cover pans
 /// across so every part of it shows in time. Off with Animate Artwork off or Reduce Motion on.
-- (void)setMotion:(BOOL)motion slack:(CGFloat)slack width:(CGFloat)width height:(CGFloat)height {
+- (void)setMotion:(BOOL)motion slack:(CGFloat)slack sideways:(BOOL)sideways width:(CGFloat)width height:(CGFloat)height {
     NSArray *layers = @[self.blurA,self.blurB,self.sharpArt,self.blobs[0],self.blobs[1],self.blobs[2],self.clockGroup];
     if (!motion) {
         for (CALayer *layer in layers) [layer removeAllAnimations];
@@ -677,10 +701,12 @@ static void ApplyScale(CALayer *layer, CGFloat scale) {
     add(self.blurB,@"turn",@"transform.rotation.z",@0,@(-2*M_PI),110,NO);
     add(self.blurB,@"drift",@"position",[NSValue valueWithPoint:NSMakePoint(-width*.08,height*.06)],
         [NSValue valueWithPoint:NSMakePoint(width*.1,-height*.08)],31,YES);
-    // Pan the full-screen cover from its top edge to its bottom edge and back.
-    if (fabs(slack-self.panSlack) > .5) [self.sharpArt removeAnimationForKey:@"pan"];
+    // Pan the full-screen cover from its top edge to its bottom edge and back (side to side for a
+    // cover wider than the screen).
+    if (fabs(slack-self.panSlack) > .5 || sideways != self.panSideways) [self.sharpArt removeAnimationForKey:@"pan"];
     self.panSlack = slack;
-    add(self.sharpArt,@"pan",@"position.y",@(-slack),@(slack),48,YES);
+    self.panSideways = sideways;
+    add(self.sharpArt,@"pan",sideways ? @"position.x" : @"position.y",@(-slack),@(slack),48,YES);
     add(self.sharpArt,@"zoom",@"transform.scale",@0,@.05,37,YES);
     for (NSUInteger i = 0; i < self.blobs.count; i++) {
         CGFloat dx = width*(i == 1 ? -.16 : .14), dy = height*(i == 2 ? -.2 : .16);

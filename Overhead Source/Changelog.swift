@@ -11,6 +11,10 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version:"0.50.1",date:"December 26, 2026",notes:[
+            "The screen saver shows covers that aren't square whole too, at their own shape. They used to be cropped to a square.",
+            "Full-Screen Artwork pans across a wide cover from side to side, and shows a tall poster or a slim banner whole over its own colors.",
+        ]),
         Entry(version:"0.50.0",date:"December 22, 2026",notes:[
             "Covers that aren't square, like video stills, show posters and title logos, now show whole at their own shape in the notch and on the lock screen. They used to be cropped, or to spill over the title, the clock or the lyrics.",
             "A tall poster or a slim banner no longer fills the lock screen cropped with Album Cover on: it's shown whole over its own blurred colors.",
